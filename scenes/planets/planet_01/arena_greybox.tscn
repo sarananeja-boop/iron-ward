@@ -1,6 +1,9 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scenes/planets/planet_01/arena_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/vanguard_duelist.tscn" id="3_boss"]
+[ext_resource type="PackedScene" path="res://ui/combat_hud.tscn" id="4_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_cosmic"]
 sky_top_color = Color(0.03, 0.02, 0.08, 1.0)
@@ -44,15 +47,16 @@ roughness = 0.65
 size = Vector3(2.4, 7.0, 2.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_beacon"]
-albedo_color = Color(0.55, 0.25, 1.0, 1.0)
+albedo_color = Color(0.32, 0.82, 1.0, 1.0)
 emission_enabled = true
-emission = Color(0.6, 0.2, 1.0, 1.0)
-emission_energy_multiplier = 3.2
+emission = Color(0.32, 0.82, 1.0, 1.0)
+emission_energy_multiplier = 3.0
 
 [sub_resource type="PrismMesh" id="PrismMesh_beacon"]
 size = Vector3(1.2, 2.8, 1.2)
 
 [node name="ArenaGreybox" type="Node3D"]
+script = ExtResource("1_ctrl")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_cosmic")
@@ -64,16 +68,10 @@ light_energy = 0.95
 shadow_enabled = true
 
 [node name="AlienBeaconLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -6)
-light_color = Color(0.62, 0.22, 1.0, 1.0)
-light_energy = 5.5
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -14)
+light_color = Color(0.32, 0.82, 1.0, 1.0)
+light_energy = 5.0
 omni_range = 18.0
-
-[node name="CyanAccentLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.5, 8)
-light_color = Color(0.15, 0.85, 1.0, 1.0)
-light_energy = 3.5
-omni_range = 15.0
 
 [node name="Floor" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -86,7 +84,7 @@ material_override = SubResource("StandardMaterial3D_floor")
 mesh = SubResource("BoxMesh_floor")
 
 [node name="MonolithNW" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 3.5, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 3.5, -9)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MonolithNW"]
 shape = SubResource("BoxShape3D_pillar")
@@ -96,7 +94,7 @@ material_override = SubResource("StandardMaterial3D_pillar")
 mesh = SubResource("BoxMesh_pillar")
 
 [node name="MonolithNE" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 3.5, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.5, -9)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MonolithNE"]
 shape = SubResource("BoxShape3D_pillar")
@@ -106,7 +104,7 @@ material_override = SubResource("StandardMaterial3D_pillar")
 mesh = SubResource("BoxMesh_pillar")
 
 [node name="MonolithSW" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 3.5, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 3.5, 6)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MonolithSW"]
 shape = SubResource("BoxShape3D_pillar")
@@ -116,7 +114,7 @@ material_override = SubResource("StandardMaterial3D_pillar")
 mesh = SubResource("BoxMesh_pillar")
 
 [node name="MonolithSE" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 3.5, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 3.5, 6)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MonolithSE"]
 shape = SubResource("BoxShape3D_pillar")
@@ -126,9 +124,14 @@ material_override = SubResource("StandardMaterial3D_pillar")
 mesh = SubResource("BoxMesh_pillar")
 
 [node name="PlanetBeaconCrystal" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, -14)
 material_override = SubResource("StandardMaterial3D_beacon")
 mesh = SubResource("PrismMesh_beacon")
 
-[node name="Player" parent="." instance=ExtResource("1_player")]
+[node name="Player" parent="." instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 8)
+
+[node name="VanguardDuelist" parent="." instance=ExtResource("3_boss")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -6)
+
+[node name="CombatHUD" parent="." instance=ExtResource("4_hud")]

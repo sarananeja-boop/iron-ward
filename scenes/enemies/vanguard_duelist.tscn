@@ -1,0 +1,85 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/vanguard_duelist.gd" id="1_boss"]
+[ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="2_health"]
+[ext_resource type="Script" path="res://scripts/combat/hitbox_3d.gd" id="3_hitbox"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox_3d.gd" id="4_hurtbox"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.65
+height = 2.9
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.62
+height = 2.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crest"]
+albedo_color = Color(0.85, 0.8, 0.72, 1.0)
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_shoulders"]
+size = Vector3(1.85, 0.48, 0.78)
+
+[sub_resource type="PrismMesh" id="PrismMesh_helm"]
+size = Vector3(0.65, 0.75, 0.65)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sword"]
+size = Vector3(0.16, 2.5, 0.32)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
+size = Vector3(1.2, 2.4, 2.5)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.78
+height = 3.0
+
+[node name="VanguardDuelist" type="CharacterBody3D"]
+script = ExtResource("1_boss")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Hurtbox3D" type="Area3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="ShoulderArmor" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 0)
+material_override = SubResource("StandardMaterial3D_crest")
+mesh = SubResource("BoxMesh_shoulders")
+
+[node name="HelmCrest" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.05, 0)
+material_override = SubResource("StandardMaterial3D_crest")
+mesh = SubResource("PrismMesh_helm")
+
+[node name="WeaponPivot" type="Node3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.9, -0.5)
+
+[node name="SwordMesh" type="MeshInstance3D" parent="Visuals/WeaponPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 0.65, -1.05)
+mesh = SubResource("BoxMesh_sword")
+
+[node name="Hitbox3D" type="Area3D" parent="Visuals/WeaponPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -1.5)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Visuals/WeaponPivot/Hitbox3D"]
+shape = SubResource("BoxShape3D_hitbox")
