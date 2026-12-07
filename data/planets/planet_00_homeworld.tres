@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/planet_data.gd" id="1_planet"]
+
+[resource]
+script = ExtResource("1_planet")
+planet_id = &"planet_00_homeworld"
+display_name = "ACT 0 — THE HOMEWORLD"
+subtitle = "Sunlit Highland Citadel (Before the Fall)"
+star_map_blurb = "A sunlit, lived-in frontier citadel divided into upper noble spires, the warrior clan courtyard, and the lower quarter. Complete your mentor's tasks before the sky breaks."
+scene_path = "res://scenes/homeworld/act0_courtyard.tscn"
+star_map_position = Vector2(180, 320)
+accent_color = Color(0.95, 0.78, 0.42, 1.0)
+unlocked_by_default = true
+required_completed_quests = Array[StringName]([])
+required_story_flags = Array[StringName]([])
+primary_quest_id = &"mq_00_clan_duties"
+boss_flag_id = &""

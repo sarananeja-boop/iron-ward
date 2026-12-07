@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/planet_data.gd" id="1_planet"]
+
+[resource]
+script = ExtResource("1_planet")
+planet_id = &"planet_02_outpost"
+display_name = "PLANET II — RIVAL CLAN OUTPOST"
+subtitle = "Fortress of the Giant Warlords"
+star_map_blurb = "A grim war-camp held by the invading Rival Clan. Defeat their towering Warlord commander to learn why they hunt your bloodline."
+scene_path = ""
+star_map_position = Vector2(720, 340)
+accent_color = Color(0.92, 0.36, 0.25, 1.0)
+unlocked_by_default = false
+required_completed_quests = Array[StringName]([])
+required_story_flags = Array[StringName]([&"boss_vanguard_defeated"])
+primary_quest_id = &"mq_02_rival_warlord"
+boss_flag_id = &"boss_warlord_defeated"

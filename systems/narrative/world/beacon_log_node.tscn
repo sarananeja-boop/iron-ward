@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/world/beacon_log_node.gd" id="1_beacon"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crystal"]
+albedo_color = Color(0.32, 0.82, 1.0, 1.0)
+emission_enabled = true
+emission = Color(0.32, 0.82, 1.0, 1.0)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="PrismMesh" id="PrismMesh_crystal"]
+size = Vector3(0.55, 1.4, 0.55)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
+radius = 2.8
+
+[node name="BeaconLogNode" type="Node3D"]
+script = ExtResource("1_beacon")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+material_override = SubResource("StandardMaterial3D_crystal")
+mesh = SubResource("PrismMesh_crystal")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+light_color = Color(0.32, 0.82, 1.0, 1.0)
+light_energy = 2.4
+omni_range = 7.0
+
+[node name="InteractionArea" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractionArea"]
+shape = SubResource("SphereShape3D_interact")
+
+[node name="PromptLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+billboard = 1
+text = "[E] Inspect Beacon"
+font_size = 28

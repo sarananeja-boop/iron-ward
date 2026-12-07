@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/planet_data.gd" id="1_planet"]
+
+[resource]
+script = ExtResource("1_planet")
+planet_id = &"planet_01_wreckage"
+display_name = "PLANET I — THE WAR'S WRECKAGE"
+subtitle = "Shattered Battlefield of Your Father's Campaign"
+star_map_blurb = "A desolate obsidian world scarred by an older war. Uncover what your father truly died fighting and face the Rival Clan Vanguard."
+scene_path = "res://scenes/planets/planet_01/arena_greybox.tscn"
+star_map_position = Vector2(440, 220)
+accent_color = Color(0.32, 0.82, 1.0, 1.0)
+unlocked_by_default = true
+required_completed_quests = Array[StringName]([])
+required_story_flags = Array[StringName]([])
+primary_quest_id = &"mq_01_fathers_truth"
+boss_flag_id = &"boss_vanguard_defeated"

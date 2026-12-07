@@ -1,0 +1,90 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://systems/narrative/world/beacon_log_node.tscn" id="2_beacon"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_day"]
+sky_top_color = Color(0.24, 0.48, 0.78, 1.0)
+sky_horizon_color = Color(0.76, 0.82, 0.88, 1.0)
+ground_bottom_color = Color(0.24, 0.22, 0.18, 1.0)
+ground_horizon_color = Color(0.58, 0.56, 0.5, 1.0)
+sun_angle_max = 28.0
+
+[sub_resource type="Sky" id="Sky_day"]
+sky_material = SubResource("ProceduralSkyMaterial_day")
+
+[sub_resource type="Environment" id="Environment_day"]
+background_mode = 2
+sky = SubResource("Sky_day")
+tonemap_mode = 4
+ambient_light_source = 3
+ambient_light_energy = 0.65
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(48, 1, 48)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_limestone"]
+albedo_color = Color(0.68, 0.64, 0.56, 1.0)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(48, 1, 48)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
+size = Vector3(16, 4.5, 1.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
+albedo_color = Color(0.55, 0.52, 0.46, 1.0)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall"]
+size = Vector3(16, 4.5, 1.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_timber"]
+albedo_color = Color(0.32, 0.22, 0.14, 1.0)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_bench"]
+size = Vector3(3.2, 0.6, 0.8)
+
+[node name="Act0Courtyard" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_day")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 18, 0)
+light_color = Color(1.0, 0.94, 0.82, 1.0)
+light_energy = 1.6
+shadow_enabled = true
+
+[node name="CourtyardFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CourtyardFloor"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CourtyardFloor"]
+material_override = SubResource("StandardMaterial3D_limestone")
+mesh = SubResource("BoxMesh_ground")
+
+[node name="NorthCitadelWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -15)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NorthCitadelWall"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NorthCitadelWall"]
+material_override = SubResource("StandardMaterial3D_wall")
+mesh = SubResource("BoxMesh_wall")
+
+[node name="TimberBench" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.3, -4)
+material_override = SubResource("StandardMaterial3D_timber")
+mesh = SubResource("BoxMesh_bench")
+
+[node name="MentorTaskBeacon" parent="." instance=ExtResource("2_beacon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 6)
