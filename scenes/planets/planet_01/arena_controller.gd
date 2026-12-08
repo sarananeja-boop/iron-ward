@@ -74,6 +74,8 @@ func _register_planet_quest() -> void:
 		if q:
 			nm.register_quest(q)
 			nm.start_quest(q.quest_id)
+			nm.tracked_quest_id = q.quest_id
+			nm.tracked_quest_changed.emit(q.quest_id)
 
 
 func _unhandled_input(event: InputEvent) -> void:

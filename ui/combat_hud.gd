@@ -34,6 +34,11 @@ var _lore_timer: float = 0.0
 var _banner_label: Label
 var _banner_timer: float = 0.0
 
+var _subtitle_panel: PanelContainer
+var _subtitle_speaker: Label
+var _subtitle_text: Label
+var _subtitle_timer: float = 0.0
+
 var _lock_reticle: Label
 var _locked_target: Node3D = null
 
@@ -53,6 +58,11 @@ func _process(delta: float) -> void:
 		_lore_timer -= delta
 		if _lore_timer <= 0.0 and _lore_panel:
 			_lore_panel.visible = false
+
+	if _subtitle_timer > 0.0:
+		_subtitle_timer -= delta
+		if _subtitle_timer <= 0.0 and _subtitle_panel:
+			_subtitle_panel.visible = false
 
 	# Project 3D diegetic lock-on reticle onto the locked target's chest
 	if _lock_reticle:
@@ -117,6 +127,15 @@ func show_lore_panel(entry: LoreEntry) -> void:
 	_lore_body_label.text = entry.full_body
 	_lore_panel.visible = true
 	_lore_timer = 16.0
+
+
+func show_subtitle(speaker: String, text: String, duration: float = 4.5) -> void:
+	if _subtitle_panel == null:
+		return
+	_subtitle_speaker.text = speaker.to_upper()
+	_subtitle_text.text = "\"%s\"" % text
+	_subtitle_panel.visible = true
+	_subtitle_timer = duration
 
 
 func bind_player(player: Node) -> void:
@@ -486,6 +505,33 @@ func _build_ui() -> void:
 	_banner_label.add_theme_font_size_override("font_size", 26)
 	_banner_label.modulate.a = 0.0
 	root.add_child(_banner_label)
+
+	# Non-Blocking Subtitle Bar (Act 0 Orrik barks & Boss Intro lines)
+	_subtitle_panel = _make_dark_panel()
+	_subtitle_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_subtitle_panel.offset_left = -360
+	_subtitle_panel.offset_right = 360
+	_subtitle_panel.offset_top = -196
+	_subtitle_panel.offset_bottom = -124
+	_subtitle_panel.visible = false
+	root.add_child(_subtitle_panel)
+
+	var s_vbox := VBoxContainer.new()
+	s_vbox.add_theme_constant_override("separation", 3)
+	_subtitle_panel.add_child(s_vbox)
+
+	_subtitle_speaker = Label.new()
+	_subtitle_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle_speaker.add_theme_font_size_override("font_size", 11)
+	_subtitle_speaker.add_theme_color_override("font_color", Color(0.92, 0.78, 0.44))
+	s_vbox.add_child(_subtitle_speaker)
+
+	_subtitle_text = Label.new()
+	_subtitle_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_subtitle_text.add_theme_font_size_override("font_size", 14)
+	_subtitle_text.add_theme_color_override("font_color", Color(0.94, 0.92, 0.88))
+	s_vbox.add_child(_subtitle_text)
 
 	# Bottom-Left Controls Strip
 	var controls := Label.new()

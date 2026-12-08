@@ -1,12 +1,14 @@
-[gd_resource type="Resource" script_class="BeaconLogData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="BeaconLogData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://systems/narrative/resources/beacon_log_data.gd" id="1_beacon"]
 [ext_resource type="Resource" path="res://data/lore/lore_rival_02.tres" id="2_lore"]
+[ext_resource type="AudioStream" path="res://assets/audio/beacons/beacon_04_varn_tally.wav" id="3_vo"]
 
 [resource]
 script = ExtResource("1_beacon")
 beacon_id = &"beacon_rival_02"
 display_name = "Marshal Varn's Kill-Tally"
 lore_entry = ExtResource("2_lore")
+whisper_sfx = ExtResource("3_vo")
 light_color_unread = Color(0.95, 0.58, 0.24, 1.0)
 light_color_read = Color(0.25, 0.3, 0.38, 1.0)

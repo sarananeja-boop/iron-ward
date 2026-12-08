@@ -43,7 +43,7 @@ func _trigger_interact() -> void:
 			_vo_player.name = "BeaconVOPlayer"
 			add_child(_vo_player)
 		_vo_player.stream = beacon_data.whisper_sfx
-		_vo_player.volume_db = 1.5
+		_vo_player.volume_db = 5.0
 		_vo_player.play()
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if nm:

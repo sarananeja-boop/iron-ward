@@ -13,4 +13,5 @@
 # Temporary recordings & raw asset intake
 Screen Recording*.mov
 incoming_batch*/
+DROP_HERE/
 assets/audio/music/*_source.mp4

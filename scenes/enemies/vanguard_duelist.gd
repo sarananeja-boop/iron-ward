@@ -13,6 +13,8 @@ const SFX_DODGE := "res://assets/audio/dodge_whoosh.wav"
 const SFX_AWAKENING := "res://assets/audio/awakening_surge.wav"
 const SFX_HIT := "res://assets/audio/weapons/heavy_cleaver_impact_01.wav"
 const SFX_STEP := "res://assets/audio/boss_footstep.wav"
+const VO_BOSS_INTRO := "res://assets/audio/bosses/boss_varn_intro.wav"
+const VO_BOSS_INTRO_PLACEHOLDER := "res://assets/audio/bosses/boss_varn_intro_placeholder.wav"
 
 # Calibrated from warlord_rigged.glb at 1.62x scale (zero gliding!)
 const NATIVE_BOSS_WALK_SPEED := 1.54
@@ -301,6 +303,10 @@ func _awaken_boss() -> void:
 	state = State.STALK
 	state_timer = 1.4
 	CombatVFX.play_sfx(self, SFX_AWAKENING, global_position, 1.5, 0.48, 0.54)
+	if ResourceLoader.exists(VO_BOSS_INTRO):
+		CombatVFX.play_sfx_2d(self, VO_BOSS_INTRO, 4.5, 0.98, 1.02)
+	elif ResourceLoader.exists(VO_BOSS_INTRO_PLACEHOLDER):
+		CombatVFX.play_sfx_2d(self, VO_BOSS_INTRO_PLACEHOLDER, 4.5, 0.98, 1.02)
 	if target != null and target.has_method("add_camera_shake"):
 		target.add_camera_shake(0.20)
 	boss_banner.emit(display_name, Color(0.90, 0.84, 0.74))
