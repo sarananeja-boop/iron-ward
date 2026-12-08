@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/combat/hitbox_3d.gd" id="3_hitbox"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox_3d.gd" id="4_hurtbox"]
 [ext_resource type="Script" path="res://scripts/combat/humanoid_rig_controller.gd" id="5_rig"]
-[ext_resource type="PackedScene" path="res://assets/characters/warlord_rigged.glb" id="6_ual1"]
+[ext_resource type="PackedScene" path="res://assets/characters/varn_t2_rigged.glb" id="6_ual1"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.64

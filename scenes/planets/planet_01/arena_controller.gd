@@ -35,6 +35,7 @@ const QUEST_P1 := "res://data/quests/mq_01_fathers_truth.tres"
 
 const AUDIO_DREAD := "res://assets/audio/music/planet01_sable_ambient.wav"
 const BRAZIER_SCRIPT := "res://scripts/combat/brazier_flicker.gd"
+const GROUND_MIST_SHADER := "res://scenes/planets/planet_01/ground_mist_fog.gdshader"
 
 @onready var player: Node = $Player
 @onready var boss: Node = $VanguardDuelist
@@ -44,6 +45,7 @@ const BRAZIER_SCRIPT := "res://scripts/combat/brazier_flicker.gd"
 
 var _fire_lights: Array[OmniLight3D] = []
 var _ash_particles: GPUParticles3D = null
+var _ground_fog_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -100,6 +102,10 @@ func _on_boss_phase_two() -> void:
 	if world_env and world_env.environment:
 		tw.tween_property(world_env.environment, "volumetric_fog_density", 0.018, 1.6)
 		tw.tween_property(world_env.environment, "fog_light_color", Color(0.20, 0.12, 0.14), 1.6)
+	if _ground_fog_mat:
+		_ground_fog_mat.set_shader_parameter("base_density", 0.36)
+		_ground_fog_mat.set_shader_parameter("fog_albedo", Color(0.52, 0.32, 0.32))
+		_ground_fog_mat.set_shader_parameter("fog_emission", Color(0.028, 0.016, 0.018))
 	for fl in _fire_lights:
 		if is_instance_valid(fl):
 			tw.tween_property(fl, "light_color", Color(1.0, 0.34, 0.10), 1.4)
@@ -115,8 +121,12 @@ func _reset_arena_atmosphere() -> void:
 		moon_light.light_color = Color(0.76, 0.83, 0.96)
 		moon_light.light_energy = 1.15
 	if world_env and world_env.environment:
-		world_env.environment.volumetric_fog_density = 0.011
-		world_env.environment.fog_light_color = Color(0.14, 0.17, 0.22)
+		world_env.environment.volumetric_fog_density = 0.013
+		world_env.environment.fog_light_color = Color(0.15, 0.18, 0.24)
+	if _ground_fog_mat:
+		_ground_fog_mat.set_shader_parameter("base_density", 0.28)
+		_ground_fog_mat.set_shader_parameter("fog_albedo", Color(0.50, 0.56, 0.64))
+		_ground_fog_mat.set_shader_parameter("fog_emission", Color(0.020, 0.024, 0.032))
 	for fl in _fire_lights:
 		if is_instance_valid(fl):
 			fl.light_color = Color(1.0, 0.50, 0.16)
@@ -627,37 +637,28 @@ func _build_ground_mist_and_ash() -> void:
 	add_child(ash)
 	_ash_particles = ash
 
-	var mist := GPUParticles3D.new()
-	mist.name = "GraveyardMist"
-	mist.position = Vector3(0.0, 0.55, 0.0)
-	mist.amount = 44
-	mist.lifetime = 7.0
-	mist.preprocess = 4.0
-	mist.visibility_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 6, 40))
-
-	var mpmat := ParticleProcessMaterial.new()
-	mpmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mpmat.emission_box_extents = Vector3(14.0, 0.35, 14.0)
-	mpmat.direction = Vector3(0.85, 0.02, 0.25)
-	mpmat.spread = 18.0
-	mpmat.initial_velocity_min = 0.6
-	mpmat.initial_velocity_max = 1.4
-	mpmat.gravity = Vector3.ZERO
-	mpmat.scale_min = 1.8
-	mpmat.scale_max = 3.8
-	mist.process_material = mpmat
-
-	var m_mesh := SphereMesh.new()
-	m_mesh.radius = 1.2
-	m_mesh.height = 0.55
-	var mist_mat := StandardMaterial3D.new()
-	mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mist_mat.albedo_color = Color(0.28, 0.32, 0.38, 0.065)
-	mist_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	m_mesh.material = mist_mat
-	mist.draw_pass_1 = m_mesh
-	add_child(mist)
+	# Real Godot 4.7 3D Volumetric Ground Fog (smooth wind-drifting 3D fBM wisps that physically
+	# scatter the bridge lantern & fire-pit lights — zero flat circles or billboard edges!)
+	var fog_vol := FogVolume.new()
+	fog_vol.name = "VolumetricGroundMist"
+	fog_vol.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	fog_vol.size = Vector3(38.0, 2.15, 40.0)
+	fog_vol.position = Vector3(0.0, 0.80, 0.0)
+	if ResourceLoader.exists(GROUND_MIST_SHADER):
+		var fmat := ShaderMaterial.new()
+		fmat.shader = load(GROUND_MIST_SHADER)
+		fmat.set_shader_parameter("base_density", 0.28)
+		fmat.set_shader_parameter("fog_albedo", Color(0.50, 0.56, 0.64))
+		fmat.set_shader_parameter("fog_emission", Color(0.020, 0.024, 0.032))
+		fog_vol.material = fmat
+		_ground_fog_mat = fmat
+	else:
+		var fallback := FogMaterial.new()
+		fallback.density = 0.08
+		fallback.albedo = Color(0.34, 0.39, 0.46)
+		fallback.edge_fade = 0.35
+		fog_vol.material = fallback
+	add_child(fog_vol)
 
 
 func _start_dread_ambient() -> void:

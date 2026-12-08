@@ -354,11 +354,12 @@ static func build_sculpted_sword(parent: Node3D, is_greatsword: bool) -> MeshIns
 
 
 static func build_weapon_mesh(parent: Node3D, style: int) -> MeshInstance3D:
-	## Clears any previous WeaponVisualGroup and builds one of the 3 canonical spacefaring martial
-	## weapons from concept_art/04_weapons_orthographic_sheet.png without touching Hitbox3D.
-	var old := parent.get_node_or_null("WeaponVisualGroup")
-	if old != null:
-		old.queue_free()
+	## Immediately removes and frees ALL previous weapon visual children (preventing Godot
+	## same-frame queue_free name collisions that cause overlapping weapons) without touching Hitbox3D.
+	for child in parent.get_children():
+		if not (child is Area3D) and not (child is CollisionShape3D):
+			parent.remove_child(child)
+			child.queue_free()
 
 	var grp := Node3D.new()
 	grp.name = "WeaponVisualGroup"

@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/combat/hitbox_3d.gd" id="2_hitbox"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox_3d.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://scripts/combat/humanoid_rig_controller.gd" id="4_rig"]
-[ext_resource type="PackedScene" path="res://assets/characters/human_male.glb" id="5_model"]
+[ext_resource type="PackedScene" path="res://assets/characters/orrik_t2_rigged.glb" id="5_model"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.40

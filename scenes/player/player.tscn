@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://scripts/combat/hitbox_3d.gd" id="4_hitbox"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox_3d.gd" id="5_hurtbox"]
 [ext_resource type="Script" path="res://scripts/combat/humanoid_rig_controller.gd" id="6_rig"]
-[ext_resource type="PackedScene" path="res://assets/characters/protagonist_rigged.glb" id="7_hero"]
+[ext_resource type="PackedScene" path="res://assets/characters/kael_t2_rigged.glb" id="7_hero"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.38

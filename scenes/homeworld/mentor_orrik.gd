@@ -66,7 +66,6 @@ func _ready() -> void:
 	_vo_player.volume_db = 4.5
 	add_child(_vo_player)
 	visuals.setup_rig()
-	_dress_mentor_orrik()
 	CharacterWardrobe.build_weapon_mesh(weapon_root, WeaponData.WeaponStyle.LONGSWORD)
 	visuals.attach_weapon_to_right_palm(weapon_root, Vector3(90.0, 0.0, 0.0))
 	visuals.play_anim("Sword_Idle", 0.0, 0.9)
