@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_entity_01"
+title = "Fragment I — What Sleeps in the Reef"
+category = 3
+planet_id = &"planet_00_homeworld"
+sort_order = 9
+short_excerpt = "Before stars learned to burn, a single mineral spine ruptured into matter."
+full_body = "Old spacers whisper that the dead-star reefs are not stone at all, but marrow shed when the first void cracked open. Touch it with bare iron and nothing happens. Touch it with blood that remembers, and the metal begins to hum."
+grants_story_flag = &"flag_act0_chime_read"

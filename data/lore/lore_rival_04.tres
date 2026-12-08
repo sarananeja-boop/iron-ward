@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_rival_04"
+title = "War-Oath IV — The Crown of Ash"
+category = 2
+planet_id = &"planet_04_threshold"
+sort_order = 8
+short_excerpt = "We did not invade Valen out of hatred. We invaded out of hunger."
+full_body = "We did not burn Valen out of hatred. We burned it because our infants are born with stone in their lungs. One natural Tether can hold the Fracture open without a single graft. Stand aside, Kael Vane, or bleed so a dying people can breathe."
+grants_story_flag = &"flag_lore_rival_04_read"

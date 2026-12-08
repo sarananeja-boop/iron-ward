@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_entity_03"
+title = "Fragment III — The First Graft"
+category = 3
+planet_id = &"planet_03_origin"
+sort_order = 11
+short_excerpt = "Aurex asked the Marrow for permanence. It answered with chalk."
+full_body = "Three hundred years ago on Sora, Aurex tore open the lowest vault and begged the First Marrow for a body that could cross the dark. The substrate has no malice and no mercy—it simply echoed his hunger back as living stone."
+grants_story_flag = &"flag_lore_entity_03_read"

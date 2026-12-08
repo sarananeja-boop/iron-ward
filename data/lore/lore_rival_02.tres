@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_rival_02"
+title = "War-Oath II — The Weight of Bone"
+category = 2
+planet_id = &"planet_01_wreckage"
+sort_order = 6
+short_excerpt = "My left shoulder turned to limestone three winters ago."
+full_body = "My left shoulder turned to limestone three winters ago. I welded hull-plate over the joint and kept swinging. Do not pity us, small man. Every inch of stone we carry bought our clan another century beyond the Fracture."
+grants_story_flag = &"flag_lore_rival_02_read"

@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://c7mcurglku4sn"]
 
-[ext_resource type="Script" path="res://scenes/hub/star_map_menu.gd" id="1_map"]
+[ext_resource type="Script" uid="uid://c561u8nqx6ho1" path="res://scenes/hub/star_map_menu.gd" id="1_map"]
 
-[node name="StarMapMenu" type="Control"]
+[node name="StarMapMenu" type="Control" unique_id=1617167187]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://systems/narrative/resources/quest_objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Resource_obj_1"]
+script = ExtResource("2_obj")
+objective_id = &"obj_p2_chains"
+description = "Cut the dock chains to enter Kald-Hold"
+type = 5
+target_id = &"flag_p2_dock_breached"
+required_count = 1
+is_optional = false
+
+[sub_resource type="Resource" id="Resource_obj_2"]
+script = ExtResource("2_obj")
+objective_id = &"obj_p2_sera"
+description = "Confront Sera in the lower bastion (Spare or Execute)"
+type = 5
+target_id = &"flag_p2_sera_resolved"
+required_count = 1
+is_optional = false
+
+[sub_resource type="Resource" id="Resource_obj_3"]
+script = ExtResource("2_obj")
+objective_id = &"obj_p2_boss"
+description = "Defeat High Warlord Kaelgor"
+type = 2
+target_id = &"boss_kaelgor_defeated"
+required_count = 1
+is_optional = false
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"mq_02_iron_tithe"
+title = "The Pale Tithe"
+category = 1
+planet_id = &"planet_02_outpost"
+summary = "Breach House Kald's rain-slicked basalt outpost on Kald-Hold, confront a grafted Sera, and duel High Warlord Kaelgor for the route to Sora."
+prerequisite_quest_ids = Array[StringName]([&"mq_01_fathers_truth"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Resource_obj_1"), SubResource("Resource_obj_2"), SubResource("Resource_obj_3")])
+auto_start_when_unlocked = true
+unlock_lore_ids = Array[StringName]([&"lore_father_03", &"lore_rival_03"])
+set_story_flags = Array[StringName]([&"boss_kaelgor_defeated", &"flag_vein_pike_unlocked", &"flag_p3_nav_unlocked"])
+next_quest_id = &"mq_03_sunken_origin"

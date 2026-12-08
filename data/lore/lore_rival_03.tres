@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_rival_03"
+title = "War-Oath III — Kaelgor's Edict"
+category = 2
+planet_id = &"planet_02_outpost"
+sort_order = 7
+short_excerpt = "No warrior of the Tithe dies in a sickbed."
+full_body = "No warrior of the Tithe dies in a sickbed. When the chalk reaches the ribs, take a notched greatsword to the rain-bridge and wait for a worthy blade. If the Valen boy reaches our gate, let him test his father's steel against mine."
+grants_story_flag = &"flag_lore_rival_03_read"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_father_01"
+title = "Bram's Diary I — The Signed Ledger"
+category = 1
+planet_id = &"planet_01_wreckage"
+sort_order = 1
+short_excerpt = "The Upper Houses did not lose the war. They signed the ledger."
+full_body = "Day 42 above the salt flats. The Upper Houses did not lose the war—they signed the ledger for orbital freight rights. I burned the bloodline registry before the hull cracked. If you are hearing this, Kael, do not trust the spires. Keep the straight blade close, and never let the Pale Tithe take you alive."
+grants_story_flag = &"flag_lore_father_01_read"

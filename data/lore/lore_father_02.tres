@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_father_02"
+title = "Bram's Diary II — Why Steel Endures"
+category = 1
+planet_id = &"planet_01_wreckage"
+sort_order = 2
+short_excerpt = "Our rifles shattered on their bone-plate like hail on granite."
+full_body = "Three squads emptied full magazines into one Kald vanguard at twenty paces. Their grafted bone-plate drank the kinetic shock and laughed. Only Null-Iron bit through—dead-star ore hammered cold. If you fight giants, Kael, step inside their reach and break their posture."
+grants_story_flag = &"flag_lore_father_02_read"

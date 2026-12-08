@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_rival_01"
+title = "War-Oath I — The Salt Claim"
+category = 2
+planet_id = &"planet_01_wreckage"
+sort_order = 5
+short_excerpt = "Flesh rots. Iron rusts. Only the grafted endure the Fracture."
+full_body = "By marrow and calcified bone, we claim the salt. Flesh rots. Iron rusts. Only the grafted endure the Silent Fracture. Bring us the living Tether from the highland canyon, and House Kald will walk the stars unpetrified."
+grants_story_flag = &"flag_lore_rival_01_read"

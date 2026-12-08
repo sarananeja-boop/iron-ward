@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/planet_data.gd" id="1_planet"]
+
+[resource]
+script = ExtResource("1_planet")
+planet_id = &"planet_03_origin"
+display_name = "PLANET III — SORA (SUNKEN ORIGIN)"
+subtitle = "Flooded Chalk Cliffs & Petrified Vaults"
+star_map_blurb = "The drowned origin world where the First Graft began. Uncover your mother's lineage and face Aurex."
+scene_path = "res://scenes/planets/planet_01/arena_greybox.tscn"
+star_map_position = Vector2(680, 170)
+accent_color = Color(0.55, 0.90, 0.88, 1.0)
+unlocked_by_default = false
+required_completed_quests = Array[StringName]([])
+required_story_flags = Array[StringName]([&"boss_kaelgor_defeated"])
+primary_quest_id = &"mq_03_sunken_origin"
+boss_flag_id = &"boss_aurex_defeated"

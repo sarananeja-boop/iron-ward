@@ -4,6 +4,8 @@ extends Control
 	preload("res://data/planets/planet_00_homeworld.tres"),
 	preload("res://data/planets/planet_01_wreckage.tres"),
 	preload("res://data/planets/planet_02_outpost.tres"),
+	preload("res://data/planets/planet_03_origin.tres"),
+	preload("res://data/planets/planet_04_threshold.tres"),
 ]
 
 var _selected_planet: PlanetData = null

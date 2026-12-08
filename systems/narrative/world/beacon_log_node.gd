@@ -10,6 +10,7 @@ signal interacted(beacon_data: BeaconLogData)
 
 var _player_in_range: bool = false
 var _is_read: bool = false
+var _vo_player: AudioStreamPlayer = null
 
 
 func _ready() -> void:
@@ -36,6 +37,14 @@ func _trigger_interact() -> void:
 		beacon_light.light_color = beacon_data.light_color_read
 	if prompt_label:
 		prompt_label.text = "[E] Replay: %s" % beacon_data.display_name
+	if beacon_data.whisper_sfx != null:
+		if _vo_player == null:
+			_vo_player = AudioStreamPlayer.new()
+			_vo_player.name = "BeaconVOPlayer"
+			add_child(_vo_player)
+		_vo_player.stream = beacon_data.whisper_sfx
+		_vo_player.volume_db = 1.5
+		_vo_player.play()
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if nm:
 		if beacon_data.lore_entry:

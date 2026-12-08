@@ -18,16 +18,28 @@ func activate(hit: CombatHit) -> void:
 	current_hit = hit
 	_hit_targets.clear()
 	is_active = true
-	monitoring = true
+	set_deferred("monitoring", true)
 
 
 func deactivate() -> void:
 	is_active = false
-	monitoring = false
+	set_deferred("monitoring", false)
 	_hit_targets.clear()
 
 
+func _physics_process(_delta: float) -> void:
+	if not is_active or current_hit == null or not monitoring:
+		return
+	# Catch hurtboxes already overlapping when the swing becomes active
+	for area in get_overlapping_areas():
+		_try_hit_area(area)
+
+
 func _on_area_entered(area: Area3D) -> void:
+	_try_hit_area(area)
+
+
+func _try_hit_area(area: Area3D) -> void:
 	if not is_active or current_hit == null:
 		return
 	if area is Hurtbox3D:

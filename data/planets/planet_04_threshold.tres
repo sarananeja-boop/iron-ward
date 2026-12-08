@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlanetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/planet_data.gd" id="1_planet"]
+
+[resource]
+script = ExtResource("1_planet")
+planet_id = &"planet_04_threshold"
+display_name = "PLANET IV — THE THRESHOLD"
+subtitle = "Edge of the Silent Fracture"
+star_map_blurb = "Tidally locked obsidian monoliths echoing your fallen homeworld. Confront High Lord Drakkon and decide the fate of the First Marrow."
+scene_path = "res://scenes/planets/planet_01/arena_greybox.tscn"
+star_map_position = Vector2(820, 260)
+accent_color = Color(0.92, 0.88, 1.0, 1.0)
+unlocked_by_default = false
+required_completed_quests = Array[StringName]([])
+required_story_flags = Array[StringName]([&"boss_aurex_defeated"])
+primary_quest_id = &"mq_04_the_threshold"
+boss_flag_id = &"boss_drakkon_defeated"

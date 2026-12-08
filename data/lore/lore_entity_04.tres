@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_entity_04"
+title = "Fragment IV — The Silent Mirror"
+category = 3
+planet_id = &"planet_04_threshold"
+sort_order = 12
+short_excerpt = "It does not speak. It only repeats the shape of the hand that strikes it."
+full_body = "Here at the Threshold, the spires of Valen hang upside-down in obsidian glass. The First Marrow is not a god waiting to conquer—it is an echo chamber the size of a dead sun. Break it, wear its crown, or sing it back to sleep."
+grants_story_flag = &"flag_lore_entity_04_read"

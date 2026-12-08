@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"marrow_cleaver"
+display_name = "Marrow-Cleaver"
+subtitle = "Bolted Executioner Cleaver"
+style = 1
+icon_path = "res://assets/ui/icons/icon_marrow_cleaver.png"
+base_damage = 31.0
+posture_damage = 38.0
+stamina_cost = 18.0
+heavy_stamina_cost = 32.0
+swing_speed_mult = 0.84
+knockback = 8.4
+hit_stop = 0.072
+deflect_window_bonus = -0.01
+hitbox_scale = Vector3(1.38, 1.20, 1.32)
+trail_tip_y = 1.24
+trail_color = Color(0.95, 0.72, 0.56, 0.44)
+swing_sfx_a = "res://assets/audio/weapons/heavy_cleaver_swing_01.wav"
+swing_sfx_b = "res://assets/audio/weapons/heavy_cleaver_swing_02.wav"
+impact_sfx = "res://assets/audio/weapons/heavy_cleaver_impact_01.wav"
+deflect_sfx = "res://assets/audio/weapons/heavy_cleaver_deflect_01.wav"

@@ -9,3 +9,8 @@
 
 # macOS
 .DS_Store
+
+# Temporary recordings & raw asset intake
+Screen Recording*.mov
+incoming_batch*/
+assets/audio/music/*_source.mp4

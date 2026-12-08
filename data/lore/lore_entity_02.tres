@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_entity_02"
+title = "Fragment II — Cellular Memory"
+category = 3
+planet_id = &"planet_02_outpost"
+sort_order = 10
+short_excerpt = "The pale-blue silt does not heal you. It remembers what you were."
+full_body = "Every drop of Ichor-Silt drawn from a fallen giant carries the muscle-memory of a dead century. Drink too much to mend your ribs, and the veins creep higher up your throat. The First Marrow never gives without keeping a copy."
+grants_story_flag = &"flag_lore_entity_02_read"

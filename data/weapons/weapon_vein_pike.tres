@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"vein_pike"
+display_name = "Vein-Pike"
+subtitle = "Riveted Boarding War-Pike"
+style = 2
+icon_path = "res://assets/ui/icons/icon_vein_pike.png"
+base_damage = 23.0
+posture_damage = 28.0
+stamina_cost = 14.0
+heavy_stamina_cost = 27.0
+swing_speed_mult = 0.98
+knockback = 6.2
+hit_stop = 0.056
+deflect_window_bonus = 0.0
+hitbox_scale = Vector3(1.10, 1.62, 1.48)
+trail_tip_y = 1.72
+trail_color = Color(0.84, 0.92, 0.96, 0.40)
+swing_sfx_a = "res://assets/audio/weapons/pike_thrust_01.wav"
+swing_sfx_b = "res://assets/audio/weapons/pike_thrust_01.wav"
+impact_sfx = "res://assets/audio/weapons/pike_impact_01.wav"
+deflect_sfx = "res://assets/audio/weapons/light_steel_deflect_01.wav"

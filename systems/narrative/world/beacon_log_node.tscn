@@ -1,42 +1,66 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://systems/narrative/world/beacon_log_node.gd" id="1_beacon"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crystal"]
-albedo_color = Color(0.32, 0.82, 1.0, 1.0)
-emission_enabled = true
-emission = Color(0.32, 0.82, 1.0, 1.0)
-emission_energy_multiplier = 2.6
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_housing"]
+albedo_color = Color(0.16, 0.17, 0.19, 1.0)
+metallic = 0.85
+roughness = 0.44
 
-[sub_resource type="PrismMesh" id="PrismMesh_crystal"]
-size = Vector3(0.55, 1.4, 0.55)
+[sub_resource type="CylinderMesh" id="CylinderMesh_pylon"]
+top_radius = 0.08
+bottom_radius = 0.14
+height = 1.15
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="BoxMesh_base"]
+size = Vector3(0.46, 0.16, 0.46)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_core"]
+albedo_color = Color(0.72, 0.88, 0.96, 1.0)
+emission_enabled = true
+emission = Color(0.42, 0.78, 0.96, 1.0)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_core"]
+size = Vector3(0.10, 0.18, 0.10)
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
-radius = 2.8
+radius = 3.2
 
 [node name="BeaconLogNode" type="Node3D"]
 script = ExtResource("1_beacon")
 
+[node name="BaseMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+material_override = SubResource("StandardMaterial3D_housing")
+mesh = SubResource("BoxMesh_base")
+
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-material_override = SubResource("StandardMaterial3D_crystal")
-mesh = SubResource("PrismMesh_crystal")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+material_override = SubResource("StandardMaterial3D_housing")
+mesh = SubResource("CylinderMesh_pylon")
+
+[node name="CoreLens" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
+material_override = SubResource("StandardMaterial3D_core")
+mesh = SubResource("BoxMesh_core")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
-light_color = Color(0.32, 0.82, 1.0, 1.0)
-light_energy = 2.4
-omni_range = 7.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, 0)
+light_color = Color(0.45, 0.80, 0.96, 1.0)
+light_energy = 1.25
+omni_range = 5.5
 
 [node name="InteractionArea" type="Area3D" parent="."]
 collision_layer = 0
-collision_mask = 1
+collision_mask = 9
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="InteractionArea"]
 shape = SubResource("SphereShape3D_interact")
 
 [node name="PromptLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
 billboard = 1
 text = "[E] Inspect Beacon"
 font_size = 28

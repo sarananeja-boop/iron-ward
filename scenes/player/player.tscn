@@ -1,37 +1,27 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/default_player_stats.tres" id="2_stats"]
 [ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="3_health"]
 [ext_resource type="Script" path="res://scripts/combat/hitbox_3d.gd" id="4_hitbox"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox_3d.gd" id="5_hurtbox"]
+[ext_resource type="Script" path="res://scripts/combat/humanoid_rig_controller.gd" id="6_rig"]
+[ext_resource type="PackedScene" path="res://assets/characters/protagonist_rigged.glb" id="7_hero"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.4
-height = 1.8
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
 radius = 0.38
-height = 1.78
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cloak"]
-albedo_color = Color(0.11, 0.11, 0.13, 1.0)
-roughness = 0.9
-
-[sub_resource type="BoxMesh" id="BoxMesh_shoulder"]
-size = Vector3(0.95, 0.28, 0.48)
-
-[sub_resource type="BoxMesh" id="BoxMesh_blade"]
-size = Vector3(0.08, 1.35, 0.16)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
-size = Vector3(0.75, 1.5, 1.4)
+height = 1.8
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
 radius = 0.45
 height = 1.85
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
+size = Vector3(0.85, 1.35, 1.45)
+
 [node name="Player" type="CharacterBody3D"]
+collision_layer = 8
+collision_mask = 17
 script = ExtResource("1_player")
 stats = ExtResource("2_stats")
 
@@ -52,40 +42,33 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_hurtbox")
 
 [node name="Visuals" type="Node3D" parent="."]
+script = ExtResource("6_rig")
+model_node_path = NodePath("RigModel")
+hand_bone_name = "hand_r"
 
-[node name="BodyMesh" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_body")
+[node name="RigModel" parent="Visuals" instance=ExtResource("7_hero")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
-[node name="ShoulderMantle" type="MeshInstance3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
-material_override = SubResource("StandardMaterial3D_cloak")
-mesh = SubResource("BoxMesh_shoulder")
+[node name="WeaponRoot" type="Node3D" parent="Visuals"]
 
-[node name="WeaponPivot" type="Node3D" parent="Visuals"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.48, 1.15, -0.35)
-
-[node name="BladeMesh" type="MeshInstance3D" parent="Visuals/WeaponPivot"]
-transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 0.35, -0.6)
-mesh = SubResource("BoxMesh_blade")
-
-[node name="Hitbox3D" type="Area3D" parent="Visuals/WeaponPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -0.85)
+[node name="Hitbox3D" type="Area3D" parent="Visuals/WeaponRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("4_hitbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Visuals/WeaponPivot/Hitbox3D"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Visuals/WeaponRoot/Hitbox3D"]
 shape = SubResource("BoxShape3D_hitbox")
 
 [node name="CameraPivot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
-transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 0, 0)
-spring_length = 5.0
-margin = 0.25
+transform = Transform3D(1, 0, 0, 0, 0.961262, 0.275637, 0, -0.275637, 0.961262, 0, 0, 0)
+collision_mask = 1
+spring_length = 4.5
+margin = 0.3
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]
 current = true
-fov = 72.0
+fov = 66.0

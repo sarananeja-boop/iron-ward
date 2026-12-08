@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"vanguard"
+display_name = "Vanguard"
+subtitle = "Bram's Null-Iron Longsword"
+style = 0
+icon_path = "res://assets/ui/icons/icon_vanguard.png"
+base_damage = 19.0
+posture_damage = 22.0
+stamina_cost = 10.0
+heavy_stamina_cost = 24.0
+swing_speed_mult = 1.12
+knockback = 4.2
+hit_stop = 0.048
+deflect_window_bonus = 0.025
+hitbox_scale = Vector3(1.05, 1.05, 1.05)
+trail_tip_y = 1.18
+trail_color = Color(0.88, 0.90, 0.95, 0.38)
+swing_sfx_a = "res://assets/audio/weapons/light_steel_swing_01.wav"
+swing_sfx_b = "res://assets/audio/weapons/light_steel_swing_02.wav"
+impact_sfx = "res://assets/audio/weapons/light_steel_impact_01.wav"
+deflect_sfx = "res://assets/audio/weapons/light_steel_deflect_01.wav"

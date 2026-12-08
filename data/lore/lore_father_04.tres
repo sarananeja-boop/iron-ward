@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/lore_entry.gd" id="1_lore"]
+
+[resource]
+script = ExtResource("1_lore")
+lore_id = &"lore_father_04"
+title = "Bram's Diary IV — Last Coordinates"
+category = 1
+planet_id = &"planet_03_origin"
+sort_order = 4
+short_excerpt = "Your mother did not die in the canyon. She went back to the Chalk Vaults."
+full_body = "If you made it past Kald-Hold, then Orrik did his duty and I failed mine. Listen closely: your mother came from Sora's last sunken sanctuary. She swore the First Marrow can be put back to sleep without burning your bloodline to ash. Find the Harmonic Beacon before Drakkon opens the Threshold."
+grants_story_flag = &"flag_p1_bram_oath_found"

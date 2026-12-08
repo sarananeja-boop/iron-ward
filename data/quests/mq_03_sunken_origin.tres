@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://systems/narrative/resources/quest_objective_data.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Resource_obj_1"]
+script = ExtResource("2_obj")
+objective_id = &"obj_p3_relays"
+description = "Activate the 3 Chalk Vault Loom Relays"
+type = 5
+target_id = &"flag_p3_relays_lit"
+required_count = 3
+is_optional = false
+
+[sub_resource type="Resource" id="Resource_obj_2"]
+script = ExtResource("2_obj")
+objective_id = &"obj_p3_mother"
+description = "Find the Flooded Mirror Resonator"
+type = 1
+target_id = &"beacon_entity_03"
+required_count = 1
+is_optional = true
+
+[sub_resource type="Resource" id="Resource_obj_3"]
+script = ExtResource("2_obj")
+objective_id = &"obj_p3_boss"
+description = "Defeat Aurex, the First Graft"
+type = 2
+target_id = &"boss_aurex_defeated"
+required_count = 1
+is_optional = false
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"mq_03_sunken_origin"
+title = "The Sunken Origin"
+category = 1
+planet_id = &"planet_03_origin"
+summary = "Descend into Sora's flooded chalk vaults to learn the truth of your mother's lineage and face Aurex, the First Graft."
+prerequisite_quest_ids = Array[StringName]([&"mq_02_iron_tithe"])
+objectives = Array[ExtResource("2_obj")]([SubResource("Resource_obj_1"), SubResource("Resource_obj_2"), SubResource("Resource_obj_3")])
+auto_start_when_unlocked = true
+unlock_lore_ids = Array[StringName]([&"lore_father_04", &"lore_entity_03"])
+set_story_flags = Array[StringName]([&"boss_aurex_defeated", &"flag_p4_nav_unlocked"])
+next_quest_id = &"mq_04_the_threshold"

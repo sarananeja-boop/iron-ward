@@ -1,27 +1,37 @@
 class_name PlayerStats
 extends Resource
 
-@export_group("Movement")
-@export var move_speed: float = 7.5
-@export var sprint_speed: float = 11.0
-@export var acceleration: float = 14.0
+@export_group("Movement & Jump")
+@export var move_speed: float = 4.6
+@export var sprint_speed: float = 6.9
+@export var guard_move_speed: float = 1.45
+@export var acceleration: float = 16.0
 @export var rotation_speed: float = 14.0
+@export var jump_velocity: float = 8.4
+@export var jump_gravity: float = 22.0
+@export var jump_stamina_cost: float = 10.0
 
-@export_group("Quickstep Dodge")
-@export var dodge_speed: float = 18.5
+@export_group("Quickstep & Combat Roll")
+@export var dodge_speed: float = 10.8
 @export var dodge_duration: float = 0.26
-@export var dodge_cooldown: float = 0.28
-@export var dodge_stamina_cost: float = 14.0
+@export var dodge_iframe_duration: float = 0.24
+@export var dodge_cooldown: float = 0.24
+@export var dodge_stamina_cost: float = 15.0
+@export var roll_speed: float = 8.4
+@export var roll_duration: float = 0.46
+@export var roll_iframe_duration: float = 0.30
+@export var roll_stamina_cost: float = 18.0
 
 @export_group("Melee & Deflect")
-@export var human_damage: float = 16.0
+@export var human_damage: float = 18.0
 @export var human_posture_damage: float = 20.0
-@export var human_stamina_cost: float = 10.0
-@export var alien_damage: float = 28.0
+@export var human_stamina_cost: float = 11.0
+@export var alien_damage: float = 30.0
 @export var alien_posture_damage: float = 34.0
-@export var alien_stamina_cost: float = 20.0
-@export var deflect_window: float = 0.24
-@export var deflect_posture_reflect: float = 38.0
+@export var alien_stamina_cost: float = 21.0
+@export var heavy_stamina_cost: float = 26.0
+@export var deflect_window: float = 0.22
+@export var deflect_posture_reflect: float = 34.0
 @export var siphon_per_hit: float = 12.0
 
 @export_group("Awakening Surge")

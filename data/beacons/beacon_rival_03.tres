@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BeaconLogData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/narrative/resources/beacon_log_data.gd" id="1_beacon"]
+[ext_resource type="Resource" path="res://data/lore/lore_rival_03.tres" id="2_lore"]
+
+[resource]
+script = ExtResource("1_beacon")
+beacon_id = &"beacon_rival_03"
+display_name = "Kald-Hold Basalt Obelisk"
+lore_entry = ExtResource("2_lore")
+light_color_unread = Color(0.95, 0.58, 0.24, 1.0)
+light_color_read = Color(0.25, 0.3, 0.38, 1.0)
