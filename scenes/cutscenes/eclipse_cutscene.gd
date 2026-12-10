@@ -11,7 +11,6 @@ const PANEL_PATHS := [
 	"res://assets/cutscenes/eclipse/eclipse_04_orrik_last_stand.png",
 	"res://assets/cutscenes/eclipse/eclipse_05_awakening_void.png",
 ]
-const PANEL_01_FALLBACK := "res://concept_art/03_act0_homeworld_offworld.png"
 
 const AUDIO_SCORE := "res://assets/audio/music/cutscene_eclipse_score.wav"
 const AUDIO_NARRATION_CANDIDATES := [
@@ -21,15 +20,7 @@ const AUDIO_NARRATION_CANDIDATES := [
 ]
 const AUDIO_ORRIK_CANDIDATES := [
 	"res://assets/audio/dialogue/mentor_orrik_eclipse.wav",
-	"res://assets/audio/cutscenes/mentor_orrik_eclipse.wav",
-	"res://assets/audio/dialogue/mentor_orrik_eclipse_placeholder.wav",
 ]
-const AUDIO_KAEL_BEAT_PLACEHOLDERS := {
-	0: "res://assets/audio/cutscenes/eclipse_kael_01_placeholder.wav",
-	1: "res://assets/audio/cutscenes/eclipse_kael_02_placeholder.wav",
-	2: "res://assets/audio/cutscenes/eclipse_kael_03_placeholder.wav",
-	4: "res://assets/audio/cutscenes/eclipse_kael_05_placeholder.wav",
-}
 const SFX_IMPACT := "res://assets/audio/weapons/heavy_cleaver_impact_01.wav"
 const SFX_DEFLECT := "res://assets/audio/weapons/light_steel_deflect_01.wav"
 const SFX_AWAKENING := "res://assets/audio/awakening_surge.wav"
@@ -80,8 +71,6 @@ func _load_panel_textures() -> void:
 		var p: String = PANEL_PATHS[i]
 		if ResourceLoader.exists(p):
 			_textures.append(load(p) as Texture2D)
-		elif i == 0 and ResourceLoader.exists(PANEL_01_FALLBACK):
-			_textures.append(load(PANEL_01_FALLBACK) as Texture2D)
 		else:
 			_textures.append(null)
 
@@ -259,8 +248,6 @@ func _process(delta: float) -> void:
 		_narration_fired = true
 		if _using_master_narration:
 			_play_first_existing_vo(AUDIO_NARRATION_CANDIDATES, 5.0)
-		elif AUDIO_KAEL_BEAT_PLACEHOLDERS.has(0):
-			_play_first_existing_vo([AUDIO_KAEL_BEAT_PLACEHOLDERS[0]], 5.0)
 	if not _deflect_fired and _elapsed >= 41.5:
 		_deflect_fired = true
 		_play_sfx(SFX_DEFLECT, 2.0, 1.0)
@@ -303,8 +290,6 @@ func _enter_beat(beat: int) -> void:
 			var tw := create_tween()
 			tw.tween_property(_tint_rect, "color", Color(0.06, 0.10, 0.18, 0.30), 2.5)
 			_subtitle_label.text = "\"We were wrong. When the Pale Tithe blotted out the ring, they didn't come to conquer...\""
-			if not _using_master_narration and AUDIO_KAEL_BEAT_PLACEHOLDERS.has(1):
-				_play_first_existing_vo([AUDIO_KAEL_BEAT_PLACEHOLDERS[1]], 5.0)
 		2:
 			# Hard cut on drop-spike impact + screen shake + heavy low-pitched boom!
 			_panel_a.texture = tex
@@ -316,11 +301,6 @@ func _enter_beat(beat: int) -> void:
 			_embers.amount = 72
 			_play_sfx(SFX_IMPACT, 2.0, 0.70)
 			_subtitle_label.text = "\"...they came to harvest what slept in my blood.\""
-			if not _using_master_narration and AUDIO_KAEL_BEAT_PLACEHOLDERS.has(2):
-				get_tree().create_timer(0.65).timeout.connect(func() -> void:
-					if is_inside_tree() and _current_beat == 2:
-						_play_first_existing_vo([AUDIO_KAEL_BEAT_PLACEHOLDERS[2]], 5.0)
-				)
 		3:
 			_crossfade_to(tex, 0.6, Vector2(1.02, 1.02), Vector2.ZERO)
 			_shake_timer = 8.0
@@ -338,11 +318,6 @@ func _enter_beat(beat: int) -> void:
 			ftw.tween_property(_fade_rect, "color:a", 0.0, 0.8)
 			_play_sfx(SFX_AWAKENING, -9.0, 0.92)
 			_subtitle_label.text = "\"All that stayed with me was his blade... and the dark beyond the Fracture.\""
-			if not _using_master_narration and AUDIO_KAEL_BEAT_PLACEHOLDERS.has(4):
-				get_tree().create_timer(1.0).timeout.connect(func() -> void:
-					if is_inside_tree() and _current_beat == 4:
-						_play_first_existing_vo([AUDIO_KAEL_BEAT_PLACEHOLDERS[4]], 5.0)
-				)
 			get_tree().create_timer(8.2).timeout.connect(func() -> void:
 				if is_inside_tree() and not _finished:
 					var end_tw := create_tween()

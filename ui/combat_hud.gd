@@ -9,22 +9,46 @@ var _hp_bar: ProgressBar
 var _ghost_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _player_posture_bar: ProgressBar
-var _awakening_bar: ProgressBar
+var _resolve_pips: Array[ProgressBar] = []
+var _resolve_label: Label
 var _stance_label: Label
 var _injector_label: Label
 var _lock_label: Label
 
 var _weapon_slots: Array[PanelContainer] = []
 var _weapon_name_label: Label
+var _weapon_art_label: Label
 
 var _boss_container: VBoxContainer
 var _boss_name_label: Label
 var _boss_hp_bar: ProgressBar
 var _boss_posture_bar: ProgressBar
+var _boss_ref: Node3D = null
+var _deathblow_ready: bool = false
+
+var _vitals_box: VBoxContainer
+var _weapon_box: VBoxContainer
+var _controls_label: Label
+var _quest_visible_before_cine: bool = false
+var _trial_visible_before_cine: bool = false
+var _boss_visible_before_cine: bool = false
+var _letterbox_active: bool = false
+var _letterbox_top: ColorRect
+var _letterbox_bot: ColorRect
+var _deathblow_label: Label
+var _clash_panel: PanelContainer
+var _clash_bar: ProgressBar
+var _pulse_time: float = 0.0
+var _is_vane_cached: bool = false
 
 var _quest_panel: PanelContainer
 var _quest_title_label: Label
 var _quest_obj_label: Label
+
+var _trial_panel: PanelContainer
+var _trial_title_label: Label
+var _trial_goal_label: Label
+var _trial_controls_label: Label
 
 var _lore_panel: PanelContainer
 var _lore_title_label: Label
@@ -64,10 +88,12 @@ func _process(delta: float) -> void:
 		if _subtitle_timer <= 0.0 and _subtitle_panel:
 			_subtitle_panel.visible = false
 
+	_pulse_time += delta
+
 	# Project 3D diegetic lock-on reticle onto the locked target's chest
+	var cam := get_viewport().get_camera_3d()
 	if _lock_reticle:
-		if _locked_target != null and is_instance_valid(_locked_target):
-			var cam := get_viewport().get_camera_3d()
+		if _locked_target != null and is_instance_valid(_locked_target) and not _deathblow_ready:
 			if cam:
 				var world_pos := _locked_target.global_position + Vector3(0.0, 1.85, 0.0)
 				if not cam.is_position_behind(world_pos):
@@ -78,6 +104,21 @@ func _process(delta: float) -> void:
 					_lock_reticle.visible = false
 		else:
 			_lock_reticle.visible = false
+
+	# Silent Sekiro-style crimson-gold deathblow diamond dot on boss chest when posture breaks (ZERO words!)
+	if _deathblow_label:
+		if _deathblow_ready and _boss_ref != null and is_instance_valid(_boss_ref) and cam:
+			var d_pos := _boss_ref.global_position + Vector3(0.0, 1.75, 0.0)
+			if not cam.is_position_behind(d_pos):
+				var sp := cam.unproject_position(d_pos)
+				_deathblow_label.visible = true
+				_deathblow_label.position = sp - Vector2(18, 18)
+				var s := 1.0 + 0.16 * sin(_pulse_time * 12.0)
+				_deathblow_label.scale = Vector2(s, s)
+			else:
+				_deathblow_label.visible = false
+		else:
+			_deathblow_label.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -138,16 +179,32 @@ func show_subtitle(speaker: String, text: String, duration: float = 4.5) -> void
 	_subtitle_timer = duration
 
 
+func set_trial_status(title: String, goal: String, controls_hint: String, active: bool) -> void:
+	if _trial_panel == null:
+		return
+	_trial_visible_before_cine = active
+	if not active:
+		_trial_panel.visible = false
+		return
+	_trial_title_label.text = title.to_upper()
+	_trial_goal_label.text = goal
+	_trial_controls_label.text = controls_hint
+	_trial_panel.visible = not _letterbox_active
+
+
 func bind_player(player: Node) -> void:
 	var hc: HealthComponent = player.get_node("HealthComponent")
 	hc.health_changed.connect(_on_player_health_changed)
 	hc.posture_changed.connect(_on_player_posture_changed)
 	hc.injectors_changed.connect(_on_injectors_changed)
 	player.stamina_changed.connect(_on_stamina_changed)
-	player.awakening_changed.connect(_on_awakening_changed)
+	if player.has_signal("resolve_changed"):
+		player.resolve_changed.connect(_on_resolve_changed)
 	player.stance_changed.connect(_on_stance_changed)
 	if player.has_signal("weapon_changed"):
 		player.weapon_changed.connect(_on_weapon_changed)
+	if player.has_signal("clash_struggle_updated"):
+		player.clash_struggle_updated.connect(_on_clash_struggle_updated)
 	player.combat_banner.connect(show_banner)
 	player.lock_on_changed.connect(_on_lock_on_changed)
 
@@ -156,20 +213,66 @@ func bind_player(player: Node) -> void:
 	_on_injectors_changed(hc.injectors, hc.max_injectors)
 	if player.stats:
 		_on_stamina_changed(player.stamina, player.stats.max_stamina)
-	_on_awakening_changed(player.awakening, 100.0, player.is_awakened)
-	_on_stance_changed(player.is_alien_stance)
+		_on_resolve_changed(player.get("resolve") if player.get("resolve") != null else 0.0, player.stats.max_resolve)
+	_on_stance_changed(bool(player.get("is_vane_stance")))
 	if player.get("current_weapon") != null:
 		_on_weapon_changed(player.get("current_weapon"), int(player.get("current_weapon_index")))
 
 
 func bind_boss(boss: Node) -> void:
+	_boss_ref = boss as Node3D
 	_boss_container.visible = true
 	_boss_name_label.text = boss.display_name
 	boss.boss_health_changed.connect(_on_boss_health_changed)
 	boss.boss_posture_changed.connect(_on_boss_posture_changed)
 	boss.boss_banner.connect(show_banner)
+	if boss.has_signal("deathblow_available_changed"):
+		boss.deathblow_available_changed.connect(_on_deathblow_available_changed)
 	_on_boss_health_changed(boss.max_health, boss.max_health)
 	_on_boss_posture_changed(0.0, boss.max_posture)
+
+
+func set_letterbox(active: bool) -> void:
+	if _letterbox_top == null or _letterbox_bot == null:
+		return
+	if active and not _letterbox_active:
+		_letterbox_active = true
+		_quest_visible_before_cine = _quest_panel.visible if _quest_panel else false
+		_trial_visible_before_cine = _trial_panel.visible if _trial_panel else _trial_visible_before_cine
+		_boss_visible_before_cine = _boss_container.visible if _boss_container else false
+		if _vitals_box: _vitals_box.visible = false
+		if _weapon_box: _weapon_box.visible = false
+		if _controls_label: _controls_label.visible = false
+		if _quest_panel: _quest_panel.visible = false
+		if _trial_panel: _trial_panel.visible = false
+		if _boss_container: _boss_container.visible = false
+	elif not active and _letterbox_active:
+		_letterbox_active = false
+		if _vitals_box: _vitals_box.visible = true
+		if _weapon_box: _weapon_box.visible = true
+		if _controls_label: _controls_label.visible = true
+		if _quest_panel: _quest_panel.visible = _quest_visible_before_cine
+		if _trial_panel: _trial_panel.visible = _trial_visible_before_cine
+		if _boss_container: _boss_container.visible = _boss_visible_before_cine
+	var target_h := 48.0 if active else 0.0
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_letterbox_top, "offset_bottom", target_h, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_letterbox_bot, "offset_top", -target_h, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _on_deathblow_available_changed(available: bool) -> void:
+	_deathblow_ready = available
+	if _deathblow_label and not available:
+		_deathblow_label.visible = false
+
+
+func _on_clash_struggle_updated(active: bool, progress: float) -> void:
+	if _clash_panel == null:
+		return
+	_clash_panel.visible = active
+	if _clash_bar:
+		_clash_bar.value = progress * 100.0
 
 
 func show_banner(text: String, color: Color = Color.WHITE) -> void:
@@ -184,6 +287,8 @@ func show_banner(text: String, color: Color = Color.WHITE) -> void:
 func _on_weapon_changed(weapon: WeaponData, index: int) -> void:
 	if weapon and _weapon_name_label:
 		_weapon_name_label.text = "%s  —  %s" % [weapon.display_name.to_upper(), weapon.subtitle]
+	if weapon and _weapon_art_label:
+		_weapon_art_label.text = "Art: %s  [RMB+LMB / Z — 1 Resolve]" % weapon.art_name
 	for i in range(_weapon_slots.size()):
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.11, 0.11, 0.13, 0.92) if i == index else Color(0.05, 0.05, 0.07, 0.72)
@@ -217,22 +322,29 @@ func _on_stamina_changed(current: float, max_val: float) -> void:
 	_stamina_bar.value = current
 
 
-func _on_awakening_changed(current: float, max_val: float, is_active: bool) -> void:
-	_awakening_bar.max_value = max_val
-	_awakening_bar.value = current
-	if is_active:
-		_awakening_bar.modulate = Color(0.5, 1.0, 1.0)
-	elif current >= max_val:
-		_awakening_bar.modulate = Color(0.35, 0.95, 1.0)
-	else:
-		_awakening_bar.modulate = Color(0.6, 0.8, 0.95)
+func _on_resolve_changed(current: float, max_val: float) -> void:
+	var per_pip := maxf(1.0, max_val / 3.0)
+	var charges := int(floor(current / per_pip))
+	for i in range(_resolve_pips.size()):
+		var pip := _resolve_pips[i]
+		pip.max_value = per_pip
+		pip.value = clampf(current - float(i) * per_pip, 0.0, per_pip)
+		pip.modulate = Color(1.0, 0.90, 0.62) if pip.value >= per_pip else Color(0.72, 0.68, 0.60)
+	if _resolve_label:
+		if charges >= 3:
+			_resolve_label.text = "RESOLVE: 3 / 3  [R] Vane Reckoning Ready"
+			_resolve_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.46))
+		else:
+			_resolve_label.text = "RESOLVE: %d / 3" % charges
+			_resolve_label.add_theme_color_override("font_color", Color(0.78, 0.75, 0.68))
 
 
-func _on_stance_changed(is_alien: bool) -> void:
-	_stance_label.text = "STANCE: ALIEN BIO-ENERGY [Q]" if is_alien else "STANCE: HUMAN KINETIC [Q]"
+func _on_stance_changed(is_vane: bool) -> void:
+	_is_vane_cached = is_vane
+	_stance_label.text = "STANCE: THE VANE FORM [Q]" if is_vane else "STANCE: IRON WARD [Q]"
 	_stance_label.add_theme_color_override(
 		"font_color",
-		Color(0.38, 0.88, 1.0) if is_alien else Color(0.88, 0.86, 0.82)
+		Color(0.94, 0.86, 0.62) if is_vane else Color(0.84, 0.82, 0.78)
 	)
 
 
@@ -304,6 +416,46 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	# Cinematic Letterbox Bars (smoothly animated during Boss Cold-Open & Phase II scenes)
+	_letterbox_top = ColorRect.new()
+	_letterbox_top.color = Color(0.02, 0.02, 0.03, 0.96)
+	_letterbox_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_letterbox_top.offset_bottom = 0.0
+	_letterbox_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_letterbox_top)
+
+	_letterbox_bot = ColorRect.new()
+	_letterbox_bot.color = Color(0.02, 0.02, 0.03, 0.96)
+	_letterbox_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_letterbox_bot.offset_top = 0.0
+	_letterbox_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_letterbox_bot)
+
+	# Silent Sekiro-style Deathblow Dot (◆) on Boss Chest when Posture Breaks (NO arcade text!)
+	_deathblow_label = Label.new()
+	_deathblow_label.text = "◆"
+	_deathblow_label.custom_minimum_size = Vector2(36, 36)
+	_deathblow_label.pivot_offset = Vector2(18, 18)
+	_deathblow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_deathblow_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_deathblow_label.add_theme_font_size_override("font_size", 28)
+	_deathblow_label.add_theme_color_override("font_color", Color(0.92, 0.24, 0.18, 0.96))
+	_deathblow_label.visible = false
+	root.add_child(_deathblow_label)
+
+	# Minimal Blade-Lock Tension Bar (no arcade caption)
+	_clash_panel = _make_dark_panel()
+	_clash_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_clash_panel.offset_left = -140
+	_clash_panel.offset_right = 140
+	_clash_panel.offset_top = 64
+	_clash_panel.offset_bottom = 96
+	_clash_panel.visible = false
+	root.add_child(_clash_panel)
+
+	_clash_bar = _make_bar(256, 10, Color(0.88, 0.78, 0.48, 1.0), Color(0.14, 0.12, 0.11, 0.90))
+	_clash_panel.add_child(_clash_bar)
+
 	# 3D Diegetic Lock-On Reticle
 	_lock_reticle = Label.new()
 	_lock_reticle.text = "◈"
@@ -317,6 +469,7 @@ func _build_ui() -> void:
 
 	# Top-Left: Player Vitals
 	var vitals := VBoxContainer.new()
+	_vitals_box = vitals
 	vitals.position = Vector2(24, 20)
 	vitals.add_theme_constant_override("separation", 5)
 	root.add_child(vitals)
@@ -337,12 +490,25 @@ func _build_ui() -> void:
 	_player_posture_bar = _make_bar(210, 7, Color(0.94, 0.72, 0.22, 1.0), Color(0.09, 0.08, 0.07, 0.85))
 	vitals.add_child(_player_posture_bar)
 
-	_awakening_bar = _make_bar(248, 9, Color(0.32, 0.82, 0.98, 1.0), Color(0.08, 0.08, 0.1, 0.88))
-	vitals.add_child(_awakening_bar)
+	# 3-Segment Cadence Resolve Charges (earned via combat & deflects — zero special spam!)
+	var resolve_row := HBoxContainer.new()
+	resolve_row.add_theme_constant_override("separation", 4)
+	vitals.add_child(resolve_row)
+	_resolve_pips.clear()
+	for _pi in range(3):
+		var pip := _make_bar(80, 8, Color(0.84, 0.72, 0.40, 1.0), Color(0.08, 0.08, 0.09, 0.88))
+		resolve_row.add_child(pip)
+		_resolve_pips.append(pip)
+
+	_resolve_label = Label.new()
+	_resolve_label.text = "RESOLVE: 0 / 3"
+	_resolve_label.add_theme_font_size_override("font_size", 11)
+	_resolve_label.add_theme_color_override("font_color", Color(0.78, 0.75, 0.68))
+	vitals.add_child(_resolve_label)
 
 	_stance_label = Label.new()
-	_stance_label.text = "STANCE: HUMAN KINETIC [Q]"
-	_stance_label.add_theme_font_size_override("font_size", 13)
+	_stance_label.text = "STANCE: IRON WARD [Q]"
+	_stance_label.add_theme_font_size_override("font_size", 12)
 	vitals.add_child(_stance_label)
 
 	_injector_label = Label.new()
@@ -359,10 +525,11 @@ func _build_ui() -> void:
 
 	# Bottom-Left (above controls strip): Bloodborne 3-Slot Weapon Bar with Hand-Painted Icons!
 	var weapon_box := VBoxContainer.new()
+	_weapon_box = weapon_box
 	weapon_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	weapon_box.offset_left = 24
 	weapon_box.offset_bottom = -48
-	weapon_box.offset_top = -132
+	weapon_box.offset_top = -150
 	weapon_box.add_theme_constant_override("separation", 4)
 	root.add_child(weapon_box)
 
@@ -403,15 +570,27 @@ func _build_ui() -> void:
 	_weapon_name_label.add_theme_color_override("font_color", Color(0.88, 0.84, 0.74))
 	weapon_box.add_child(_weapon_name_label)
 
+	_weapon_art_label = Label.new()
+	_weapon_art_label.text = "Art: Ashen Cross  [RMB+LMB / Z — 1 Resolve]"
+	_weapon_art_label.add_theme_font_size_override("font_size", 11)
+	_weapon_art_label.add_theme_color_override("font_color", Color(0.78, 0.74, 0.66))
+	weapon_box.add_child(_weapon_art_label)
+
+	# Top-Right Stack: Active Quest Tracker + Act 0 Trial Tracker (VBoxContainer prevents any overlap!)
+	var top_right_stack := VBoxContainer.new()
+	top_right_stack.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top_right_stack.offset_left = -336
+	top_right_stack.offset_right = -20
+	top_right_stack.offset_top = 20
+	top_right_stack.offset_bottom = 340
+	top_right_stack.add_theme_constant_override("separation", 10)
+	top_right_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top_right_stack)
+
 	# Top-Right: Active Quest Tracker (NarrativeManager)
 	_quest_panel = _make_dark_panel()
-	_quest_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_quest_panel.offset_left = -330
-	_quest_panel.offset_right = -20
-	_quest_panel.offset_top = 20
-	_quest_panel.offset_bottom = 126
 	_quest_panel.visible = false
-	root.add_child(_quest_panel)
+	top_right_stack.add_child(_quest_panel)
 
 	var q_vbox := VBoxContainer.new()
 	q_vbox.add_theme_constant_override("separation", 4)
@@ -427,6 +606,32 @@ func _build_ui() -> void:
 	_quest_obj_label.add_theme_font_size_override("font_size", 11)
 	_quest_obj_label.add_theme_color_override("font_color", Color(0.84, 0.85, 0.88))
 	q_vbox.add_child(_quest_obj_label)
+
+	# Top-Right (Below Quest): Act 0 Sparring Trial Tracker (clean dark-stone card, auto-hides in cutscenes)
+	_trial_panel = _make_dark_panel()
+	_trial_panel.visible = false
+	top_right_stack.add_child(_trial_panel)
+
+	var t_vbox := VBoxContainer.new()
+	t_vbox.add_theme_constant_override("separation", 5)
+	_trial_panel.add_child(t_vbox)
+
+	_trial_title_label = Label.new()
+	_trial_title_label.add_theme_font_size_override("font_size", 12)
+	_trial_title_label.add_theme_color_override("font_color", Color(0.94, 0.82, 0.48))
+	t_vbox.add_child(_trial_title_label)
+
+	_trial_goal_label = Label.new()
+	_trial_goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_trial_goal_label.add_theme_font_size_override("font_size", 12)
+	_trial_goal_label.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
+	t_vbox.add_child(_trial_goal_label)
+
+	_trial_controls_label = Label.new()
+	_trial_controls_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_trial_controls_label.add_theme_font_size_override("font_size", 11)
+	_trial_controls_label.add_theme_color_override("font_color", Color(0.70, 0.74, 0.78))
+	t_vbox.add_child(_trial_controls_label)
 
 	# Bottom-Right: Non-Blocking Lore & Voiced Beacon Transcript Panel
 	_lore_panel = _make_dark_panel()
@@ -535,11 +740,12 @@ func _build_ui() -> void:
 
 	# Bottom-Left Controls Strip
 	var controls := Label.new()
+	_controls_label = controls
 	controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	controls.offset_left = 24
 	controls.offset_bottom = -14
 	controls.offset_top = -38
-	controls.text = "[1/2/3]: Weapons | LMB: Combo (Hold/V: Heavy) | RMB: Deflect | Space: Jump (+LMB Plunge) | Shift/C: Roll/Quickstep | Q: Stance | R: Awakening | F: Heal | E: Beacon | Tab: Lock | M: Map"
+	controls.text = "[1/2/3] Weapons | LMB: Attack | RMB: Deflect | RMB+LMB / Z: Art (1 Resolve) | V: Heavy | Q: Vane Stance | R: Reckoning (3 Resolve) | Space: Jump | Shift/C: Dodge | F: Heal | Tab: Lock"
 	controls.add_theme_font_size_override("font_size", 11)
 	controls.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82, 0.88))
 	root.add_child(controls)

@@ -1,30 +1,48 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://systems/narrative/resources/quest_data.gd" id="1_quest"]
 [ext_resource type="Script" path="res://systems/narrative/resources/quest_objective_data.gd" id="2_obj"]
 
-[sub_resource type="Resource" id="Resource_obj_1"]
+[sub_resource type="Resource" id="Resource_obj_harl"]
+script = ExtResource("2_obj")
+objective_id = &"obj_act0_harl_oil"
+description = "Deliver lamp oil flasks to Old Harl in the Poor Quarter"
+type = 5
+target_id = &"flag_act0_harl_oil"
+required_count = 1
+is_optional = false
+
+[sub_resource type="Resource" id="Resource_obj_chime"]
 script = ExtResource("2_obj")
 objective_id = &"obj_act0_chime"
-description = "Inspect the Quarter Memorial Chime"
+description = "Ring the Quarter Memorial Chime Shrine"
 type = 1
 target_id = &"beacon_entity_01"
 required_count = 1
 is_optional = false
 
-[sub_resource type="Resource" id="Resource_obj_2"]
+[sub_resource type="Resource" id="Resource_obj_sera"]
+script = ExtResource("2_obj")
+objective_id = &"obj_act0_sera_talk"
+description = "Speak with Sera at the West Viaduct Overlook"
+type = 5
+target_id = &"flag_act0_sera_met"
+required_count = 1
+is_optional = false
+
+[sub_resource type="Resource" id="Resource_obj_spar"]
 script = ExtResource("2_obj")
 objective_id = &"obj_act0_spar"
-description = "Land 3 clean deflects against Orrik in the courtyard"
+description = "Complete Orrik's 5 Combat Trials to earn House Vane's Stance"
 type = 5
 target_id = &"flag_act0_spar_complete"
 required_count = 1
 is_optional = false
 
-[sub_resource type="Resource" id="Resource_obj_3"]
+[sub_resource type="Resource" id="Resource_obj_eclipse"]
 script = ExtResource("2_obj")
 objective_id = &"obj_act0_eclipse"
-description = "Claim Vanguard and reach The Ashen Reed during the Eclipse"
+description = "Sit with Sera on the Overlook Steps & light the Parapet Watch-Beacon"
 type = 0
 target_id = &"zone_act0_landing_pad"
 required_count = 1
@@ -36,9 +54,9 @@ quest_id = &"mq_00_homeworld_vigil"
 title = "The Last Afternoon on Valen"
 category = 0
 planet_id = &"planet_00_homeworld"
-summary = "Complete your morning clan duties in the sunlit highland courtyard, spar with Orrik to master the Iron Cadence, and light the sunset watch-beacon before the Eclipse falls."
+summary = "Run morning errands through Valen's canyon quarter, master House Vane's stance with Orrik, share a quiet sunset on the overlook steps with Sera, and light the watch-beacon before the Eclipse falls."
 prerequisite_quest_ids = Array[StringName]([])
-objectives = Array[ExtResource("2_obj")]([SubResource("Resource_obj_1"), SubResource("Resource_obj_2"), SubResource("Resource_obj_3")])
+objectives = Array[ExtResource("2_obj")]([SubResource("Resource_obj_harl"), SubResource("Resource_obj_chime"), SubResource("Resource_obj_sera"), SubResource("Resource_obj_spar"), SubResource("Resource_obj_eclipse")])
 auto_start_when_unlocked = true
 unlock_lore_ids = Array[StringName]([&"lore_entity_01"])
 set_story_flags = Array[StringName]([&"flag_hub_arrived", &"flag_vanguard_unlocked"])

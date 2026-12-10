@@ -30,18 +30,26 @@ extends Resource
 @export var alien_posture_damage: float = 34.0
 @export var alien_stamina_cost: float = 21.0
 @export var heavy_stamina_cost: float = 26.0
-@export var deflect_window: float = 0.22
+@export var deflect_window: float = 0.24
 @export var deflect_posture_reflect: float = 34.0
-@export var siphon_per_hit: float = 12.0
+@export var siphon_per_hit: float = 13.0
 
-@export_group("Awakening Surge")
-@export var awakening_per_hit: float = 12.0
-@export var awakening_per_deflect: float = 18.0
+@export_group("Cadence Resolve (3 Charges)")
+@export var max_resolve: float = 300.0
+@export var resolve_per_charge: float = 100.0
+@export var resolve_per_hit: float = 10.0
+@export var resolve_per_deflect: float = 36.0
+@export var resolve_per_clash: float = 40.0
+@export var resolve_per_mikiri: float = 55.0
+@export var art_resolve_cost: float = 100.0
+@export var vane_wave_resolve_cost: float = 35.0
+@export var awakening_per_hit: float = 10.0
+@export var awakening_per_deflect: float = 36.0
 @export var awakening_duration: float = 10.0
 
 @export_group("Vitals")
-@export var max_health: float = 120.0
+@export var max_health: float = 140.0
 @export var max_posture: float = 100.0
 @export var max_stamina: float = 100.0
-@export var stamina_regen_rate: float = 32.0
-@export var stamina_regen_delay: float = 0.65
+@export var stamina_regen_rate: float = 33.0
+@export var stamina_regen_delay: float = 0.55

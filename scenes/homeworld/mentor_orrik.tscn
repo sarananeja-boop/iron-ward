@@ -15,7 +15,7 @@ radius = 0.48
 height = 1.90
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
-size = Vector3(0.85, 1.30, 1.35)
+size = Vector3(1.15, 1.45, 1.75)
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_talk"]
 radius = 3.6
@@ -49,7 +49,7 @@ transform = Transform3D(-1.04, 0, 0, 0, 1.04, 0, 0, 0, -1.04, 0, 0, 0)
 [node name="WeaponRoot" type="Node3D" parent="Visuals"]
 
 [node name="Hitbox3D" type="Area3D" parent="Visuals/WeaponRoot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("2_hitbox")

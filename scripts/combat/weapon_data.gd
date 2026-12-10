@@ -26,6 +26,12 @@ enum WeaponStyle {
 @export var trail_tip_y: float = 1.15
 @export var trail_color: Color = Color(0.88, 0.90, 0.94, 0.38)
 
+@export_group("Weapon Art")
+@export var art_name: String = "Ashen Cross"
+@export var art_stamina_cost: float = 22.0
+@export var art_damage_mult: float = 2.35
+@export var art_posture_mult: float = 2.50
+
 @export_group("Weapon Audio")
 @export var swing_sfx_a: String = "res://assets/audio/weapons/light_steel_swing_01.wav"
 @export var swing_sfx_b: String = "res://assets/audio/weapons/light_steel_swing_02.wav"

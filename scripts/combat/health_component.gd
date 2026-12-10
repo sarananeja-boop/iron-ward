@@ -109,7 +109,7 @@ func use_injector() -> bool:
 	if _is_dead or injectors <= 0 or health >= max_health:
 		return false
 	injectors -= 1
-	var heal_amount := max_health * 0.40
+	var heal_amount := max_health * 0.46
 	health = minf(max_health, health + heal_amount)
 	ghost_health = maxf(ghost_health, health)
 	health_changed.emit(health, ghost_health, max_health)

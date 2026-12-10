@@ -46,6 +46,8 @@ const GROUND_MIST_SHADER := "res://scenes/planets/planet_01/ground_mist_fog.gdsh
 var _fire_lights: Array[OmniLight3D] = []
 var _ash_particles: GPUParticles3D = null
 var _ground_fog_mat: ShaderMaterial = null
+var _cine_token: int = 0
+var _cine_playing: bool = false
 
 
 func _ready() -> void:
@@ -67,6 +69,14 @@ func _ready() -> void:
 		boss.phase_two_entered.connect(_on_boss_phase_two)
 	if boss.has_signal("boss_defeated"):
 		boss.boss_defeated.connect(_on_boss_defeated)
+	if boss.has_signal("boss_intro_triggered"):
+		boss.boss_intro_triggered.connect(_play_boss_intro_scene)
+	if boss.has_signal("phase_two_cinematic_triggered"):
+		boss.phase_two_cinematic_triggered.connect(_play_phase_two_scene)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 
 func _register_planet_quest() -> void:
@@ -82,15 +92,129 @@ func _register_planet_quest() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
+		if _cine_playing and event.keycode == KEY_SPACE:
+			_abort_cinematic()
+			return
 		if event.keycode == KEY_ENTER and player.is_dead:
+			_abort_cinematic()
+			Engine.time_scale = 1.0
 			get_tree().reload_current_scene()
 		elif event.keycode == KEY_G:
+			_abort_cinematic()
+			Engine.time_scale = 1.0
 			boss.respawn()
 			_reset_arena_atmosphere()
 			hud.show_banner("MARSHAL VARN RESPAWNED", Color(0.9, 0.85, 0.75))
 		elif event.keycode == KEY_M:
+			_abort_cinematic()
+			Engine.time_scale = 1.0
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 			get_tree().change_scene_to_file("res://scenes/hub/star_map_menu.tscn")
+
+
+func _abort_cinematic() -> void:
+	_cine_token += 1
+	_cine_playing = false
+	if player and player.has_method("release_cinematic_camera"):
+		player.release_cinematic_camera()
+	if player and player.has_method("set_input_locked"):
+		player.set_input_locked(false)
+	if boss and boss.has_method("set_cinematic_pause"):
+		boss.set_cinematic_pause(false)
+	if hud and hud.has_method("set_letterbox"):
+		hud.set_letterbox(false)
+
+
+func _play_boss_intro_scene() -> void:
+	## Special Scene 1: 2.8s seamless in-engine Boss Duel Cold-Open Standoff (skippable with [Space])
+	if player == null or boss == null:
+		return
+	_cine_token += 1
+	var token := _cine_token
+	_cine_playing = true
+	if player.has_method("set_input_locked"):
+		player.set_input_locked(true)
+	if boss.has_method("set_cinematic_pause"):
+		boss.set_cinematic_pause(true)
+	if hud and hud.has_method("set_letterbox"):
+		hud.set_letterbox(true)
+	if hud and hud.has_method("show_subtitle"):
+		hud.show_subtitle(
+			"MARSHAL VARN",
+			"So, Bram Vane's boy brings straight iron to the salt. Step onto the bridge, small man. Let us see if your posture holds.",
+			7.2
+		)
+
+	# Shot 1 (1.35s): Clean-cut grounded medium-wide framing 10-ft Marshal Varn & the stone viaduct (ZERO sky pan!)
+	var bpos: Vector3 = boss.global_position
+	var ppos: Vector3 = player.global_position
+	var b_to_p := (ppos - bpos)
+	b_to_p.y = 0.0
+	var axis := b_to_p.normalized() if b_to_p.length() > 0.1 else Vector3.BACK
+	var side := axis.cross(Vector3.UP).normalized()
+	var cam1_start := bpos + axis * 6.5 + side * 1.6 + Vector3(0.0, 2.25, 0.0)
+	var cam1_end := bpos + axis * 5.8 + side * 1.35 + Vector3(0.0, 2.15, 0.0)
+	var look1 := bpos + Vector3(0.0, 1.68, 0.0)
+	if player.has_method("start_cinematic_shot"):
+		player.start_cinematic_shot(cam1_start, cam1_end, look1, 46.0, 1.4, true)
+
+	await get_tree().create_timer(1.35, true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+
+	# Shot 2 (1.25s): Grounded over-the-shoulder duel standoff behind Kael facing Marshal Varn
+	var cam2_start := ppos + axis * 2.8 - side * 1.15 + Vector3(0.0, 1.85, 0.0)
+	var cam2_end := ppos + axis * 2.45 - side * 1.05 + Vector3(0.0, 1.82, 0.0)
+	var look2 := bpos + Vector3(0.0, 1.55, 0.0)
+	if player.has_method("start_cinematic_shot"):
+		player.start_cinematic_shot(cam2_start, cam2_end, look2, 52.0, 1.2, true)
+
+	await get_tree().create_timer(1.25, true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+	_abort_cinematic()
+
+
+func _play_phase_two_scene() -> void:
+	## Special Scene 2: 1.9s grounded lateral dolly framing Varn's Phase II escalation
+	if player == null or boss == null:
+		return
+	_cine_token += 1
+	var token := _cine_token
+	_cine_playing = true
+	if player.has_method("set_input_locked"):
+		player.set_input_locked(true)
+	if hud and hud.has_method("set_letterbox"):
+		hud.set_letterbox(true)
+	if hud and hud.has_method("show_subtitle"):
+		hud.show_subtitle(
+			"MARSHAL VARN",
+			"By marrow and calcified bone—feel the weight of House Kald!",
+			8.0
+		)
+
+	var bpos: Vector3 = boss.global_position
+	var away: Vector3 = player.global_position - bpos
+	away.y = 0.0
+	var dir := away.normalized() if away.length() > 0.1 else Vector3.BACK
+	if away.length() < 6.0:
+		var safe_pos := bpos + dir * 6.4
+		player.global_position = Vector3(clampf(safe_pos.x, -12.0, 12.0), player.global_position.y, clampf(safe_pos.z, -13.5, 13.5))
+
+	var side := dir.cross(Vector3.UP).normalized()
+	var cam_start := bpos + dir * 5.8 + side * 2.1 + Vector3(0.0, 2.15, 0.0)
+	var cam_end := bpos + dir * 5.4 + side * 0.4 + Vector3(0.0, 2.05, 0.0)
+	var look_b := bpos + Vector3(0.0, 1.62, 0.0)
+	if player.has_method("start_cinematic_shot"):
+		player.start_cinematic_shot(cam_start, cam_end, look_b, 48.0, 1.1, true)
+
+	await get_tree().create_timer(1.85, true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+
+	_abort_cinematic()
+	if boss and boss.has_method("trigger_meteor_dive_now"):
+		boss.trigger_meteor_dive_now()
 
 
 func _on_boss_phase_two() -> void:
@@ -100,16 +224,16 @@ func _on_boss_phase_two() -> void:
 		tw.tween_property(moon_light, "light_color", Color(0.62, 0.68, 0.88), 1.6)
 		tw.tween_property(moon_light, "light_energy", 0.80, 1.6)
 	if world_env and world_env.environment:
-		tw.tween_property(world_env.environment, "volumetric_fog_density", 0.018, 1.6)
-		tw.tween_property(world_env.environment, "fog_light_color", Color(0.20, 0.12, 0.14), 1.6)
+		tw.tween_property(world_env.environment, "volumetric_fog_density", 0.017, 1.6)
+		tw.tween_property(world_env.environment, "fog_light_color", Color(0.14, 0.14, 0.17), 1.6)
 	if _ground_fog_mat:
-		_ground_fog_mat.set_shader_parameter("base_density", 0.36)
-		_ground_fog_mat.set_shader_parameter("fog_albedo", Color(0.52, 0.32, 0.32))
-		_ground_fog_mat.set_shader_parameter("fog_emission", Color(0.028, 0.016, 0.018))
+		_ground_fog_mat.set_shader_parameter("base_density", 0.34)
+		_ground_fog_mat.set_shader_parameter("fog_albedo", Color(0.42, 0.43, 0.48))
+		_ground_fog_mat.set_shader_parameter("fog_emission", Color(0.018, 0.018, 0.022))
 	for fl in _fire_lights:
 		if is_instance_valid(fl):
-			tw.tween_property(fl, "light_color", Color(1.0, 0.34, 0.10), 1.4)
-			tw.tween_property(fl, "light_energy", 7.4, 1.4)
+			tw.tween_property(fl, "light_color", Color(1.0, 0.44, 0.14), 1.4)
+			tw.tween_property(fl, "light_energy", 6.4, 1.4)
 	if _ash_particles and _ash_particles.process_material is ParticleProcessMaterial:
 		var pm := _ash_particles.process_material as ParticleProcessMaterial
 		pm.initial_velocity_min = 3.4
@@ -138,6 +262,21 @@ func _on_boss_defeated() -> void:
 	if nm:
 		nm.set_flag(&"boss_vanguard_defeated", true)
 		nm.report_event(QuestObjectiveData.ObjectiveType.DEFEAT_BOSS, &"boss_vanguard_defeated")
+	# Special Scene 3: Dramatic slow-motion Warlord Execution Climax!
+	Engine.time_scale = 0.24
+	if hud and hud.has_method("set_letterbox"):
+		hud.set_letterbox(true)
+	if hud and hud.has_method("show_subtitle"):
+		hud.show_subtitle(
+			"MARSHAL VARN",
+			"Bram's stance... still breaks the marrow... even in the salt...",
+			8.0
+		)
+	await get_tree().create_timer(0.65, true, false, true).timeout
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(1.6, true, false, true).timeout
+	if is_inside_tree() and hud and hud.has_method("set_letterbox"):
+		hud.set_letterbox(false)
 
 
 func _make_weathered_stone_mat(tint: Color = Color(0.38, 0.37, 0.38)) -> StandardMaterial3D:
