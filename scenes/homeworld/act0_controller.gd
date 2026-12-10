@@ -637,6 +637,8 @@ func _abort_act0_cinematic() -> void:
 	_cine_playing = false
 	_cine_kind = ""
 	_stop_all_voices()
+	if player and player.get("weapon_root"):
+		player.weapon_root.visible = true
 	if player and player.has_method("release_cinematic_camera"):
 		player.release_cinematic_camera()
 	if player and player.has_method("set_input_locked"):
@@ -820,8 +822,8 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if sera != null:
 		var bench_base: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -4.2, -9.8))
-		sera.global_position = bench_base + Vector3(-0.62, 0.0, 0.16)
-		sera.rotation_degrees = Vector3(0.0, 172.0, 0.0)
+		sera.global_position = bench_base + Vector3(-0.62, 0.0, -0.02)
+		sera.rotation_degrees = Vector3(0.0, 174.0, 0.0)
 		sera.role = ValenTownNPC.Role.SITTING
 		sera.play_pose("Sitting_Idle_Loop", 0.15, 0.90)
 		sera.set_prompt_text("[E] Sit with Sera on the Overlook Steps")
@@ -877,12 +879,14 @@ func _play_sera_sunset_steps_scene() -> void:
 		player.set_weapon_sheathed(true, false)
 
 	var bench_base: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -4.2, -9.8))
-	var sera_pos := bench_base + Vector3(-0.62, 0.0, 0.16)
-	var kael_pos := bench_base + Vector3(0.58, 0.0, 0.16)
+	var sera_pos := bench_base + Vector3(-0.62, 0.0, -0.02)
+	var kael_pos := bench_base + Vector3(0.58, 0.0, -0.02)
 	sera.global_position = sera_pos
-	sera.rotation_degrees = Vector3(0.0, 170.0, 0.0)
+	sera.rotation_degrees = Vector3(0.0, 174.0, 0.0)
 	player.global_position = kael_pos
-	player.visuals.rotation.y = deg_to_rad(10.0)
+	player.visuals.rotation.y = deg_to_rad(6.0)
+	if player.weapon_root:
+		player.weapon_root.visible = false
 	sera.play_pose("Sitting_Idle_Loop", 0.12, 0.88)
 	player.visuals.play_anim("Sitting_Idle_Loop", 0.12, 0.88, true)
 

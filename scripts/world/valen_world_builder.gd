@@ -825,11 +825,12 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	overlook.name = "WestViaductOverlookSteps"
 	overlook.position = Vector3(-44.8, QUARTER_Y, -9.8)
 	zone_c.add_child(overlook)
-	# Wide solid seated stone bench (local Z = -0.35 .. +0.75, top = +0.44m) + back step riser (local Z = +0.75 .. +1.45)
-	add_static_box(overlook, Vector3(6.6, 0.44, 1.15), Vector3(0.0, 0.22, 0.20), ashlar)
-	overlook.add_child(box_mesh(Vector3(6.8, 0.06, 1.22), Vector3(0.0, 0.45, 0.20), trim_stone))
-	add_static_box(overlook, Vector3(6.4, 0.40, 0.80), Vector3(0.0, 0.64, 1.05), trim_stone)
-	overlook.add_child(box_mesh(Vector3(2.8, 0.03, 0.85), Vector3(0.0, 0.49, 0.15), cloth_indigo))
+	# Wide solid seated stone bench (local Z = -0.02 .. +0.78, top = +0.45m) + back step riser (local Z = +0.78 .. +1.48)
+	# Exact millimeter match to Sitting_Idle (pelvis at +0.33 behind root -> Z=+0.31 on bench; knees/shins at -0.13..-0.30 -> clear in front of bench!)
+	add_static_box(overlook, Vector3(6.6, 0.44, 0.80), Vector3(0.0, 0.22, 0.38), ashlar)
+	overlook.add_child(box_mesh(Vector3(6.8, 0.04, 0.84), Vector3(0.0, 0.45, 0.38), trim_stone))
+	add_static_box(overlook, Vector3(6.4, 0.42, 0.72), Vector3(0.0, 0.65, 1.12), trim_stone)
+	overlook.add_child(box_mesh(Vector3(2.8, 0.025, 0.68), Vector3(0.0, 0.48, 0.36), cloth_indigo))
 	# Framed stone archway pergola over the Overlook Steps
 	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(-3.2, 1.8, 0.9), ashlar))
 	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(3.2, 1.8, 0.9), ashlar))
