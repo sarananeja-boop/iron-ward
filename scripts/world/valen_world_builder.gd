@@ -448,7 +448,8 @@ func build_valen_world(root: Node3D) -> Dictionary:
 		"shop_npcs": [],
 		"villager_npcs": [],
 		"lantern_lights": [],
-		"chime_pos": Vector3(-37.5, QUARTER_Y, -1.5),
+		"hero_statue_pos": Vector3(-37.5, QUARTER_Y, -1.5),
+		"chime_pos": Vector3(-37.5, QUARTER_Y, -12.8),
 		"sunset_steps_pos": Vector3(-44.8, QUARTER_Y, -9.8),
 		"bram_rack_pos": Vector3(-9.2, 0.0, 2.0),
 		"dock_crate_pos": Vector3(19.6, 0.0, -7.8),
@@ -748,10 +749,11 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	_build_ac1_market_stall(zone_c, Vector3(-31.2, QUARTER_Y, -7.2), 6.0, Color(0.68, 0.36, 0.28), "cider")
 	_build_ac1_market_stall(zone_c, Vector3(-40.8, QUARTER_Y, 9.0), 172.0, Color(0.38, 0.44, 0.52), "smithy")
 
-	# Overhead AC1 Damascus Souk aged-linen shade canopies (REPLACES cartoony Roblox primary triangles!)
-	_build_bazaar_shade_canopy(zone_c, Vector3(-28.5, QUARTER_Y + 4.35, 1.2), 4.2, 9.6, Color(0.84, 0.76, 0.60), "souk_cream")
-	_build_bazaar_shade_canopy(zone_c, Vector3(-34.2, QUARTER_Y + 4.55, 2.5), 4.0, 8.8, Color(0.76, 0.56, 0.40), "souk_ochre")
-	_build_bazaar_shade_canopy(zone_c, Vector3(-40.8, QUARTER_Y + 4.40, 2.0), 4.0, 8.4, Color(0.82, 0.74, 0.58), "souk_sand")
+	# Overhead AC1 Damascus Souk aged-linen shade canopies — positioned cleanly over the East arrival lane
+	# and South artisan market row (Z = +4.2..+7.0) so the central Aldric Monument Plaza stays 100% open to the sky!
+	_build_bazaar_shade_canopy(zone_c, Vector3(-28.4, QUARTER_Y + 4.35, 1.8), 4.0, 7.6, Color(0.84, 0.76, 0.60), "souk_cream")
+	_build_bazaar_shade_canopy(zone_c, Vector3(-34.6, QUARTER_Y + 4.50, 6.2), 4.4, 5.2, Color(0.76, 0.56, 0.40), "souk_ochre")
+	_build_bazaar_shade_canopy(zone_c, Vector3(-41.2, QUARTER_Y + 4.45, 6.4), 4.2, 5.0, Color(0.82, 0.74, 0.58), "souk_sand")
 
 	# Authentic Arid Highland Bushes, Barrel Clusters & Amphorae softening every stone corner!
 	var bush_spots := [
@@ -781,14 +783,18 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	]:
 		refs["lantern_lights"].append(add_ac1_lantern(zone_c, lp, 1.45, 9.5))
 
-	# Quarter Memorial Chime Shrine (Center of Poor Quarter Plaza!)
+	# Centerpiece Monument: Legendary Hero Statue of Aldric of the First Keel ("The Sky-Breaker")
+	# Placed right at the heart of the Poor Quarter Plaza on a grand N-S ceremonial axis with the Memorial Chime!
+	_build_hero_statue_monument(zone_c, refs["hero_statue_pos"], refs)
+
+	# Quarter Memorial Chime Shrine (Quiet North Canyon Overlook Alcove overlooking Orun & the Citadel!)
 	var chime_pos: Vector3 = refs["chime_pos"]
 	var chime_plaza := Node3D.new()
 	chime_plaza.name = "MemorialChimeShrine"
 	chime_plaza.position = chime_pos
 	zone_c.add_child(chime_plaza)
-	chime_plaza.add_child(cyl_mesh(2.6, 2.9, 0.24, Vector3(0, 0.12, 0), trim_stone, Vector3.ZERO, 8))
-	if spawn_gltf(GLB_CHIME, chime_plaza, Vector3(0, 0.22, 0), Vector3(0, 18, 0)) == null:
+	chime_plaza.add_child(cyl_mesh(2.3, 2.6, 0.24, Vector3(0, 0.12, 0), trim_stone, Vector3.ZERO, 8))
+	if spawn_gltf(GLB_CHIME, chime_plaza, Vector3(0, 0.22, 0), Vector3(0, 12, 0)) == null:
 		_build_sculpted_memorial_chime(chime_plaza)
 	var chime_light := OmniLight3D.new()
 	chime_light.position = Vector3(0.0, 1.85, 0.55)
@@ -965,8 +971,9 @@ func build_valen_world(root: Node3D) -> Dictionary:
 			"id": &"villager_walk_1", "name": "Canyon Weaver", "role": ValenTownNPC.Role.PATROL,
 			"rig": CHAR_HARL, "tint": Color(1.06, 0.96, 0.84), "spd": 1.25,
 			"wps": [
-				Vector3(-26.8, QUARTER_Y, 3.2), Vector3(-34.2, QUARTER_Y, 2.4),
-				Vector3(-42.5, QUARTER_Y, -3.5), Vector3(-34.0, QUARTER_Y, -3.8),
+				Vector3(-26.8, QUARTER_Y, 3.2), Vector3(-33.6, QUARTER_Y, 3.2),
+				Vector3(-42.8, QUARTER_Y, 2.0), Vector3(-42.5, QUARTER_Y, -5.2),
+				Vector3(-33.4, QUARTER_Y, -4.6),
 			],
 		},
 		{
@@ -982,7 +989,8 @@ func build_valen_world(root: Node3D) -> Dictionary:
 			"rig": CHAR_ORRIK, "tint": Color(0.90, 0.94, 1.04), "spd": 1.32,
 			"wps": [
 				Vector3(-25.8, QUARTER_Y, -4.5), Vector3(-33.0, QUARTER_Y, -8.5),
-				Vector3(-41.5, QUARTER_Y, -6.5), Vector3(-38.5, QUARTER_Y, 1.5),
+				Vector3(-42.8, QUARTER_Y, -5.8), Vector3(-42.6, QUARTER_Y, 2.2),
+				Vector3(-33.2, QUARTER_Y, 1.8),
 			],
 		},
 		{
@@ -1020,8 +1028,8 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	for sc in [
 		[&"villager_chat_a", "Quarter Mason", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-27.4, QUARTER_Y, -5.2), 115.0, Color(0.96, 0.90, 0.82), true],
 		[&"villager_chat_b", "Windmill Wright", ValenTownNPC.Role.CHAT, CHAR_ORRIK, Vector3(-25.8, QUARTER_Y, -5.7), -65.0, Color(0.88, 0.92, 0.96), false],
-		[&"villager_chat_c", "Elder's Kin", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-35.2, QUARTER_Y, -0.4), -125.0, Color(1.04, 0.92, 0.92), true],
-		[&"villager_chat_d", "Lantern Maker", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-36.4, QUARTER_Y, -1.2), 55.0, Color(0.94, 0.96, 0.86), false],
+		[&"villager_chat_c", "Elder's Kin", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-33.4, QUARTER_Y, -0.5), -115.0, Color(1.04, 0.92, 0.92), true],
+		[&"villager_chat_d", "Lantern Maker", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-33.9, QUARTER_Y, -2.0), 35.0, Color(0.94, 0.96, 0.86), false],
 		[&"villager_kneel", "Crate Mender", ValenTownNPC.Role.KNEEL_WORK, CHAR_HARL, Vector3(-43.6, QUARTER_Y, 7.6), 140.0, Color(0.92, 0.88, 0.82), false],
 		[&"villager_rail_1", "Canyon Spotter", ValenTownNPC.Role.RAIL_WATCH, CHAR_ORRIK, Vector3(-37.8, QUARTER_Y, -16.0), 180.0, Color(0.92, 0.94, 1.00), true],
 		[&"ward_trainee_1", "Ward Recruit Dain", ValenTownNPC.Role.RAIL_WATCH, CHAR_ORRIK, Vector3(-6.2, 0.0, -13.1), 180.0, Color(0.90, 0.94, 1.02), true],
@@ -1272,3 +1280,111 @@ func _build_sculpted_capstan(parent: Node3D, pos: Vector3, rot_y_deg: float) -> 
 	root.add_child(cyl_mesh(0.26, 0.34, 1.05, Vector3(0.36, 0.62, 0), wood, Vector3.ZERO, 12))
 	root.add_child(box_mesh(Vector3(1.15, 0.08, 0.08), Vector3(0.36, 1.02, 0), wood))
 	root.add_child(box_mesh(Vector3(0.08, 0.08, 1.15), Vector3(0.36, 1.02, 0), wood))
+
+
+func _build_hero_statue_monument(parent: Node3D, pos: Vector3, refs: Dictionary) -> void:
+	## Monument to ALDRIC OF THE FIRST KEEL ("The Sky-Breaker") — legendary hero of Valen who forged
+	## the first Null-Iron sky-keel and crossed Orun's rings 300 years ago (callback hook for Planets 1–4!).
+	## Built on a stepped weathered-sandstone dais with a 1.48x cast patinated-bronze 100K-tri sculpted warrior.
+	var mon := Node3D.new()
+	mon.name = "AldricHeroStatueMonument"
+	mon.position = pos
+	parent.add_child(mon)
+
+	var ashlar := mat_ashlar("statue_ashlar", Color(0.84, 0.76, 0.64), 0.34)
+	var trim := mat_ashlar("statue_trim", Color(0.72, 0.65, 0.54), 0.42)
+	var dark_stone := mat_ashlar("statue_dark_stone", Color(0.56, 0.50, 0.43), 0.46)
+	var bronze := mat_iron("statue_patina_bronze", Color(0.42, 0.48, 0.39), 0.42)
+	bronze.metallic = 0.72
+	var plaque_brass := mat_iron("statue_plaque_brass", Color(0.68, 0.57, 0.35), 0.36)
+
+	# Stepped octagonal carved sandstone dais (solid ground anchor + walkable lower step)
+	mon.add_child(cyl_mesh(2.85, 3.15, 0.26, Vector3(0.0, 0.13, 0.0), trim, Vector3.ZERO, 8))
+	mon.add_child(cyl_mesh(2.15, 2.40, 0.28, Vector3(0.0, 0.40, 0.0), ashlar, Vector3.ZERO, 8))
+
+	# Solid carved ashlar plinth with collision (prevents clipping while allowing close inspection)
+	add_static_box(mon, Vector3(1.88, 1.88, 1.88), Vector3(0.0, 1.48, 0.0), ashlar)
+	# Molded stone cornice cap & patinated-bronze hero baseplate
+	mon.add_child(box_mesh(Vector3(2.22, 0.24, 2.22), Vector3(0.0, 2.52, 0.0), trim))
+	mon.add_child(box_mesh(Vector3(1.94, 0.12, 1.94), Vector3(0.0, 0.60, 0.0), dark_stone))
+	mon.add_child(box_mesh(Vector3(1.64, 0.14, 1.64), Vector3(0.0, 2.70, 0.0), bronze))
+
+	# Engraved bronze memorial plaque on East (+X) face greeting visitors descending the Grand Stairs
+	mon.add_child(box_mesh(Vector3(0.08, 0.72, 1.18), Vector3(0.95, 1.50, 0.0), dark_stone))
+	mon.add_child(box_mesh(Vector3(0.09, 0.56, 0.98), Vector3(0.96, 1.50, 0.0), plaque_brass))
+	# Relief crest ribs on N/S/W plinth faces
+	for frot in [90.0, 180.0, -90.0]:
+		var holder := Node3D.new()
+		holder.rotation_degrees.y = frot
+		holder.add_child(box_mesh(Vector3(0.08, 0.92, 0.76), Vector3(0.95, 1.52, 0.0), trim))
+		holder.add_child(box_mesh(Vector3(0.09, 0.62, 0.12), Vector3(0.96, 1.52, 0.0), bronze))
+		mon.add_child(holder)
+
+	# 4 Carved corner stone bollards + real Poly Haven votive amphorae & warm brass lanterns
+	for bx in [-2.25, 2.25]:
+		for bz in [-2.25, 2.25]:
+			mon.add_child(box_mesh(Vector3(0.36, 0.84, 0.36), Vector3(bx, 0.42, bz), trim))
+			mon.add_child(box_mesh(Vector3(0.44, 0.12, 0.44), Vector3(bx, 0.88, bz), dark_stone))
+	spawn_gltf(PH_VASE, mon, Vector3(2.45, 0.0, 1.05), Vector3(0, 32, 0), Vector3.ONE * 1.25)
+	spawn_gltf(PH_JUG, mon, Vector3(2.35, 0.0, -1.10), Vector3(0, -48, 0), Vector3.ONE * 1.30)
+	spawn_gltf(PH_LANTERN, mon, Vector3(1.52, 0.54, 1.52), Vector3(0, 20, 0), Vector3.ONE * 1.55)
+	spawn_gltf(PH_LANTERN, mon, Vector3(1.52, 0.54, -1.52), Vector3(0, -35, 0), Vector3.ONE * 1.55)
+
+	# Warm monument uplights (intensify gracefully during Golden Dusk & Eclipse)
+	var up_east := OmniLight3D.new()
+	up_east.position = Vector3(1.85, 2.6, 0.95)
+	up_east.light_color = Color(1.0, 0.78, 0.42)
+	up_east.light_energy = 1.65
+	up_east.omni_range = 9.0
+	mon.add_child(up_east)
+	refs["lantern_lights"].append(up_east)
+
+	var up_west := OmniLight3D.new()
+	up_west.position = Vector3(-1.65, 2.5, -1.15)
+	up_west.light_color = Color(1.0, 0.76, 0.44)
+	up_west.light_energy = 1.35
+	up_west.omni_range = 8.5
+	mon.add_child(up_west)
+	refs["lantern_lights"].append(up_west)
+
+	# Sculpted 1.48x Cast-Bronze Statue of Aldric the Sky-Breaker (frozen in proud greatsword stance!)
+	if ResourceLoader.exists(CHAR_ORRIK):
+		var statue_vis := Node3D.new()
+		statue_vis.name = "AldricBronzeStatue"
+		statue_vis.position = Vector3(0.0, 2.75, 0.0)
+		statue_vis.rotation_degrees.y = 90.0  # Orrik rig faces +Z at 0 deg -> +90 deg faces East (+X) greeting visitors from the Grand Stairs!
+		statue_vis.set_script(load("res://scripts/combat/humanoid_rig_controller.gd"))
+		mon.add_child(statue_vis)
+
+		var inst := (load(CHAR_ORRIK) as PackedScene).instantiate() as Node3D
+		inst.name = "RigModel"
+		inst.scale = Vector3.ONE * 1.48
+		statue_vis.add_child(inst)
+
+		var rig := statue_vis as HumanoidRigController
+		rig.setup_rig()
+
+		# Attach sculpted First-Keel Null-Iron Greatsword into Aldric's right hand!
+		var sword_root := Node3D.new()
+		sword_root.name = "AldricFirstKeelBlade"
+		statue_vis.add_child(sword_root)
+		CharacterWardrobe.build_sculpted_sword(sword_root, true)
+		sword_root.scale = Vector3.ONE * 1.15
+		rig.attach_weapon_to_right_palm(sword_root, Vector3(90.0, 0.0, 0.0))
+
+		# Pose Aldric in a dignified heroic martial stance, evaluate once, and FREEZE solid like cast bronze!
+		rig.play_anim("mixamo/Great_Sword_Idle", 0.0, 0.0, false)
+		if rig.anim_player != null:
+			rig.anim_player.advance(0.18)
+			rig.anim_player.pause()
+
+		# Cast EVERY mesh surface (body, armor, cloak, greatsword) in rich weathered patinated bronze!
+		_apply_material_recursive(statue_vis, bronze)
+
+
+func _apply_material_recursive(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		mi.material_override = mat
+	for child in node.get_children():
+		_apply_material_recursive(child, mat)
