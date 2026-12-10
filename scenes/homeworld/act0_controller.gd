@@ -20,9 +20,9 @@ enum ProloguePhase {
 	ECLIPSE_OMEN,
 }
 
-const TEX_COBBLE_DIFF := "res://assets/textures/cobblestone_02_diffuse.jpg"
-const TEX_COBBLE_NOR := "res://assets/textures/cobblestone_02_nor_gl.jpg"
-const TEX_COBBLE_ROUGH := "res://assets/textures/cobblestone_02_rough.jpg"
+const TEX_COBBLE_DIFF := "res://assets/textures/valen/red_sandstone_pavement_diff.jpg"
+const TEX_COBBLE_NOR := "res://assets/textures/valen/red_sandstone_pavement_nor.jpg"
+const TEX_COBBLE_ROUGH := "res://assets/textures/valen/red_sandstone_pavement_rough.jpg"
 const TEX_ORUN_BANDS := "res://assets/textures/orun_planet_bands.png"
 const TEX_ORUN_RINGS := "res://assets/textures/orun_rings_alpha.png"
 
@@ -123,10 +123,13 @@ func _ready() -> void:
 	_build_sparring_ring_barrier()
 	_start_ambient_layers()
 
-	# In Act 0, Kael starts with Iron Ward Form and earns House Vane's Stance from Orrik!
+	# In Act 0, Kael starts relaxed with his blade sheathed across his back & earns House Vane's Stance from Orrik!
 	var nm := get_node_or_null("/root/NarrativeManager")
-	if player and (nm == null or not nm.has_flag(&"flag_vane_stance_learned")):
-		player.vane_stance_unlocked = false
+	if player:
+		if nm == null or not nm.has_flag(&"flag_vane_stance_learned"):
+			player.vane_stance_unlocked = false
+		if player.has_method("set_weapon_sheathed"):
+			player.set_weapon_sheathed(true, false)
 
 	hud.bind_player(player)
 	if orrik:
@@ -607,6 +610,8 @@ func _abort_act0_cinematic() -> void:
 
 func _finish_gauntlet_intro_into_trial1() -> void:
 	_abort_act0_cinematic()
+	if player and player.has_method("set_weapon_sheathed"):
+		player.set_weapon_sheathed(false, true)
 	_set_ring_barrier_enabled(true)
 	if orrik and orrik.has_method("start_sparring"):
 		orrik.start_sparring()
@@ -635,6 +640,8 @@ func _play_gauntlet_intro_cutscene() -> void:
 
 	var orrik_pos := Vector3(0.5, 0.1, -2.4)
 	var kael_pos := Vector3(0.5, 0.1, 1.5)
+	if player.has_method("set_weapon_sheathed"):
+		player.set_weapon_sheathed(false, false)
 	orrik.global_position = orrik_pos
 	player.global_position = kael_pos
 	orrik.visuals.rotation.y = PI
@@ -768,10 +775,12 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 	_set_ring_barrier_enabled(false)
 	_transition_time_of_day("sunset")
 
-	# Move Sera onto the West Overlook Stone Steps (sitting, looking out across the canyon toward Orun!)
+	# Move Sera onto the prominent West Overlook Stone Steps (sitting, looking out across the canyon toward Orun!)
+	if player and player.has_method("set_weapon_sheathed"):
+		player.set_weapon_sheathed(true, false)
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if sera != null:
-		var step_pos: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-46.0, -3.65, -13.2))
+		var step_pos: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -3.70, -9.8))
 		sera.global_position = step_pos + Vector3(-0.62, 0.02, -0.35)
 		sera.rotation_degrees = Vector3(0.0, 168.0, 0.0)
 		sera.role = ValenTownNPC.Role.SITTING
@@ -807,7 +816,7 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 			hud.show_banner("GOLDEN DUSK — MEET SERA ON THE OVERLOOK STEPS", Color(0.96, 0.74, 0.36))
 		# Teleport Kael gracefully near the Poor Quarter steps if previewing Dusk
 		if player:
-			player.global_position = Vector3(-42.5, -4.1, -9.5)
+			player.global_position = Vector3(-42.0, -4.1, -6.5)
 
 
 func _play_sera_sunset_steps_scene() -> void:
@@ -829,7 +838,10 @@ func _play_sera_sunset_steps_scene() -> void:
 		hud.set_letterbox(true)
 	sera.set_prompt_enabled(false)
 
-	var step_center: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-46.0, -3.65, -13.2))
+	# Keep Kael's sword sheathed across his back while sitting and talking with Sera!
+	if player.has_method("set_weapon_sheathed"):
+		player.set_weapon_sheathed(true, false)
+	var step_center: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -3.70, -9.8))
 	# Place both friends seated neatly on the front edge of the stone bench facing North (-Z) toward the Viaduct & ringed Orun!
 	var sera_pos := step_center + Vector3(-0.62, 0.02, -0.35)
 	var kael_pos := step_center + Vector3(0.58, 0.02, -0.35)
@@ -927,9 +939,9 @@ func _finish_sera_sunset_steps() -> void:
 	if nm:
 		nm.set_flag(&"flag_act0_sera_sunset_pact")
 	if player:
-		var step_center: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-46.0, -3.65, -13.2))
+		var step_center: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -3.70, -9.8))
 		player.global_position = step_center + Vector3(0.55, 0.05, 1.95)
-		player.visuals.play_anim("Sword_Idle", 0.15, 1.0, true)
+		player.visuals.play_anim("Idle_Loop", 0.15, 1.0, true)
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if sera:
 		sera.play_pose("Sitting_Idle_Loop", 0.16, 0.88)
@@ -1085,7 +1097,10 @@ func _transition_time_of_day(preset: String) -> void:
 
 
 func _refresh_prologue_tracker() -> void:
-	if hud == null or not hud.has_method("set_trial_status"):
+	if hud == null:
+		return
+	_update_hud_waypoints()
+	if not hud.has_method("set_trial_status"):
 		return
 	if _phase == ProloguePhase.COMBAT_TRIALS:
 		return  # Orrik's 5-Trial tracker drives the top-right card during trials
@@ -1127,6 +1142,38 @@ func _refresh_prologue_tracker() -> void:
 				hud.set_trial_status("", "", "", false)
 		ProloguePhase.ECLIPSE_OMEN:
 			hud.set_trial_status("", "", "", false)
+
+
+func _update_hud_waypoints() -> void:
+	if hud == null or not hud.has_method("set_objective_waypoints"):
+		return
+	var wps: Array = []
+	var gold := Color(0.96, 0.84, 0.48)
+	var teal := Color(0.72, 0.88, 0.94)
+	var harl: ValenTownNPC = _world_refs.get("harl_npc")
+	var sera: ValenTownNPC = _world_refs.get("sera_npc")
+	var chime_p: Vector3 = _world_refs.get("chime_pos", Vector3(-37.5, -4.2, -1.5))
+
+	match _phase:
+		ProloguePhase.MORNING_DUTIES:
+			if not _done_harl_oil and harl:
+				wps.append({"label": "OLD HARL (OIL)", "pos": harl.global_position + Vector3(0, 2.3, 0), "color": gold})
+			if not _done_chime:
+				wps.append({"label": "MEMORIAL CHIME", "pos": chime_p + Vector3(0, 2.8, 0), "color": gold})
+			if not _done_sera_morning and sera:
+				wps.append({"label": "SERA (OVERLOOK)", "pos": sera.global_position + Vector3(0, 2.3, 0), "color": gold})
+			if _sera_sidequest_active and not _has_spyglass_lens and harl:
+				wps.append({"label": "HARL (SPYGLASS LENS)", "pos": harl.global_position + Vector3(0, 2.3, 0), "color": teal})
+			if _sera_sidequest_active and not _has_spiced_cider:
+				wps.append({"label": "MAREN (SPICED CIDER)", "pos": Vector3(-31.2, -2.0, -5.5), "color": teal})
+		ProloguePhase.READY_FOR_TRIALS:
+			if orrik:
+				wps.append({"label": "ORRIK (TRIALS)", "pos": orrik.global_position + Vector3(0, 2.3, 0), "color": gold})
+		ProloguePhase.GOLDEN_DUSK:
+			if not _done_sera_sunset_steps and sera:
+				wps.append({"label": "SERA (SUNSET STEPS)", "pos": sera.global_position + Vector3(0, 2.1, 0), "color": gold})
+			wps.append({"label": "WATCH-BEACON", "pos": Vector3(22.2, 2.5, -1.2), "color": Color(1.0, 0.65, 0.30)})
+	hud.set_objective_waypoints(wps)
 
 
 # =========================================================================

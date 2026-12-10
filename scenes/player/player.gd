@@ -4,6 +4,7 @@ signal stamina_changed(current: float, max_val: float)
 signal resolve_changed(current: float, max_val: float)
 signal awakening_changed(current: float, max_val: float, is_active: bool)
 signal stance_changed(is_vane: bool)
+signal sheath_changed(is_sheathed: bool)
 signal weapon_changed(weapon: WeaponData, index: int)
 signal combat_banner(text: String, color: Color)
 signal lock_on_changed(target: Node3D)
@@ -66,6 +67,7 @@ var stamina_regen_timer: float = 0.0
 # The Vane Stance (House Vane Ancestral Lineage Form) & 3-Charge Cadence Resolve Resource
 var is_vane_stance: bool = false
 var vane_stance_unlocked: bool = true
+var is_weapon_sheathed: bool = false
 var resolve: float = 0.0
 
 # Jump & Grounding State
@@ -265,7 +267,7 @@ func _apply_stance_visuals() -> void:
 	if blade_mesh:
 		blade_mesh.material_override = _vane_blade_mat if is_vane_stance else _steel_blade_mat
 		blade_mesh.scale = Vector3.ONE
-	if weapon_root:
+	if weapon_root and not is_weapon_sheathed:
 		# Distinct diagonal braced blade hold in The Vane Stance vs standard Iron Ward grip
 		weapon_root.rotation_degrees = Vector3(76.0, -14.0, 20.0) if is_vane_stance else Vector3(90.0, 0.0, 0.0)
 	if hitbox:
@@ -325,7 +327,44 @@ func _get_weapon_style() -> WeaponData.WeaponStyle:
 	return current_weapon.style if current_weapon else WeaponData.WeaponStyle.LONGSWORD
 
 
+func set_weapon_sheathed(sheathed: bool, play_sfx: bool = true) -> void:
+	if is_weapon_sheathed == sheathed:
+		return
+	is_weapon_sheathed = sheathed
+	if is_weapon_sheathed:
+		is_guarding = false
+		if hitbox:
+			hitbox.deactivate()
+		if visuals and weapon_root:
+			# Mount blade cleanly along Kael's back (spine_03) for relaxed AC1-style town walking
+			visuals.attach_to_bone("spine_03", weapon_root, Vector3(0.06, 0.30, -0.16), Vector3(10.0, 0.0, -152.0))
+	else:
+		if visuals and weapon_root:
+			var rot := Vector3(76.0, -14.0, 20.0) if is_vane_stance else Vector3(90.0, 0.0, 0.0)
+			visuals.attach_weapon_to_right_palm(weapon_root, rot)
+			_apply_stance_visuals()
+	if play_sfx and weapon_root:
+		CombatVFX.play_sfx_2d(self, SFX_DEFLECT, -11.5, 0.78 if sheathed else 1.15, 0.86 if sheathed else 1.26)
+	sheath_changed.emit(is_weapon_sheathed)
+	if not is_attacking and not is_dodging and not is_executing and not is_blade_locked and not _input_locked:
+		if Vector2(velocity.x, velocity.z).length() <= 0.28:
+			visuals.play_anim(_get_weapon_idle_anim(), 0.14, 1.0, true)
+
+
+func toggle_sheath() -> void:
+	if is_attacking or is_jump_attacking or is_executing or is_blade_locked or is_dodging or _input_locked:
+		return
+	set_weapon_sheathed(not is_weapon_sheathed, true)
+
+
+func _ensure_weapon_drawn() -> void:
+	if is_weapon_sheathed:
+		set_weapon_sheathed(false, true)
+
+
 func _get_weapon_idle_anim() -> String:
+	if is_weapon_sheathed:
+		return "Idle_Loop"
 	# The Vane Stance uses a low, coiled braced guard distinct from all 3 Iron Ward weapon stances!
 	if is_vane_stance:
 		return "mixamo/Sword_And_Shield_Block_Idle"
@@ -402,11 +441,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			)
 	elif event is InputEventKey and event.pressed and not is_attacking and not is_jump_attacking and not is_executing and not is_blade_locked and not _input_locked:
 		if event.keycode == KEY_1:
+			_ensure_weapon_drawn()
 			equip_weapon(0, true)
 		elif event.keycode == KEY_2:
+			_ensure_weapon_drawn()
 			equip_weapon(1, true)
 		elif event.keycode == KEY_3:
+			_ensure_weapon_drawn()
 			equip_weapon(2, true)
+		elif event.keycode == KEY_X:
+			toggle_sheath()
 		elif event.keycode == KEY_ESCAPE:
 			Input.set_mouse_mode(
 				Input.MOUSE_MODE_VISIBLE if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
@@ -564,17 +608,30 @@ func _physics_process(delta: float) -> void:
 		elif locked_target != null:
 			_face_target(locked_target, stats.rotation_speed * delta)
 
-		# Weapon & Vane Stance distinct physical locomotion!
+		# Weapon & Vane Stance distinct physical locomotion (relaxed unarmed stride when sheathed!)
 		var w_style := _get_weapon_style()
-		var use_heavy_stance := is_vane_stance or (w_style == WeaponData.WeaponStyle.CLEAVER)
-		var is_one_handed := (not is_vane_stance) and (w_style == WeaponData.WeaponStyle.LONGSWORD)
+		var use_heavy_stance := (not is_weapon_sheathed) and (is_vane_stance or (w_style == WeaponData.WeaponStyle.CLEAVER))
+		var is_one_handed := (not is_weapon_sheathed) and (not is_vane_stance) and (w_style == WeaponData.WeaponStyle.LONGSWORD)
 		if _jump_land_timer > 0.0 and horiz_speed < 1.2:
 			pass
 		elif is_guarding and horiz_speed < 0.30:
 			visuals.play_anim("Sword_Block", 0.08, 1.0)
 			_footstep_timer = 0.14
 		elif horiz_speed > 0.28:
-			if local_strafe_dir != 0:
+			if is_weapon_sheathed:
+				if is_sprinting and horiz_speed > 5.0:
+					var sp_r := clampf(horiz_speed / NATIVE_SPRINT_SPEED, 0.96, 1.20)
+					visuals.play_anim("Sprint_Loop", 0.12, sp_r)
+					_tick_footsteps(delta, 0.36 / sp_r, true)
+				elif horiz_speed < 2.25:
+					var wk_r := clampf(horiz_speed / 1.50, 0.80, 1.22)
+					visuals.play_anim("Walk_Loop", 0.14, wk_r)
+					_tick_footsteps(delta, 0.62 / wk_r, false)
+				else:
+					var jg_r := clampf(horiz_speed / 3.65, 0.88, 1.18)
+					visuals.play_anim("Jog_Fwd_Loop", 0.12, jg_r)
+					_tick_footsteps(delta, 0.44 / jg_r, false)
+			elif local_strafe_dir != 0:
 				var native_str := NATIVE_2H_STRAFE_SPEED if use_heavy_stance else NATIVE_1H_STRAFE_SPEED
 				var strafe_rate := clampf(horiz_speed / native_str, 0.82, 1.18)
 				var strafe_anim := ""
@@ -583,38 +640,38 @@ func _physics_process(delta: float) -> void:
 				else:
 					strafe_anim = "mixamo/Sword_1H_Strafe_Right" if local_strafe_dir > 0 else "mixamo/Sword_1H_Strafe_Left"
 				visuals.play_anim(strafe_anim, 0.10, strafe_rate)
-				_tick_footsteps(delta, 0.34 / strafe_rate)
+				_tick_footsteps(delta, 0.38 / strafe_rate, false)
 			elif is_guarding or horiz_speed < 2.05:
 				var native_w := NATIVE_2H_WALK_SPEED if use_heavy_stance else NATIVE_1H_WALK_SPEED
 				var walk_rate := clampf(horiz_speed / native_w, 0.80, 1.28)
 				var walk_anim := "mixamo/Great_Sword_Walk" if use_heavy_stance else "Walk"
 				visuals.play_anim(walk_anim, 0.12, walk_rate)
-				_tick_footsteps(delta, 0.66 / walk_rate)
+				_tick_footsteps(delta, 0.66 / walk_rate, false)
 			elif is_sprinting and horiz_speed > 5.0:
 				if use_heavy_stance:
 					var h_sprint_rate := clampf(horiz_speed / NATIVE_SPRINT_SPEED, 1.02, 1.22)
 					visuals.play_anim("mixamo/Great_Sword_Run", 0.10, h_sprint_rate)
-					_tick_footsteps(delta, 0.31 / h_sprint_rate)
+					_tick_footsteps(delta, 0.34 / h_sprint_rate, true)
 				else:
 					var sprint_rate := clampf(horiz_speed / NATIVE_SPRINT_SPEED, 1.05, 1.28)
 					visuals.play_anim("Sprint", 0.10, sprint_rate)
-					_tick_footsteps(delta, 0.34 / sprint_rate)
+					_tick_footsteps(delta, 0.36 / sprint_rate, true)
 			else:
 				if use_heavy_stance:
 					var h_run_rate := clampf(horiz_speed / NATIVE_2H_RUN_SPEED, 0.84, 1.06)
 					visuals.play_anim("mixamo/Great_Sword_Run", 0.12, h_run_rate)
-					_tick_footsteps(delta, 0.31 / h_run_rate)
+					_tick_footsteps(delta, 0.35 / h_run_rate, false)
 				elif is_one_handed:
 					var run_rate := clampf(horiz_speed / NATIVE_1H_RUN_SPEED, 0.88, 1.12)
 					visuals.play_anim("mixamo/Sword_1H_Run", 0.12, run_rate)
-					_tick_footsteps(delta, 0.35 / run_rate)
+					_tick_footsteps(delta, 0.38 / run_rate, false)
 				else:
 					var jog_rate := clampf(horiz_speed / 3.45, 0.92, 1.30)
 					visuals.play_anim("Jog_Fwd", 0.12, jog_rate)
-					_tick_footsteps(delta, 0.465 / jog_rate)
+					_tick_footsteps(delta, 0.48 / jog_rate, false)
 		else:
 			visuals.play_anim(_get_weapon_idle_anim(), 0.16, 1.0)
-			_footstep_timer = 0.12
+			_footstep_timer = 0.14
 
 	move_and_slide()
 
@@ -631,7 +688,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_landed() -> void:
 	CombatVFX.spawn_dodge_dust(self, global_position)
-	CombatVFX.play_sfx_2d(self, SFX_STEP, 2.5, 0.70, 0.82)
+	CombatVFX.play_sfx_2d(self, SFX_STEP, -9.5, 0.72, 0.84)
 	if is_jump_attacking:
 		is_jump_attacking = false
 		_finish_jump_plunge_slam()
@@ -640,13 +697,14 @@ func _on_landed() -> void:
 		visuals.play_anim("Jump_Land", 0.06, 2.2, true)
 
 
-func _tick_footsteps(delta: float, step_interval: float) -> void:
+func _tick_footsteps(delta: float, step_interval: float, is_heavy_stride: bool = false) -> void:
 	if not is_on_floor():
 		return
 	_footstep_timer -= delta
 	if _footstep_timer <= 0.0:
-		_footstep_timer = maxf(0.18, step_interval)
-		CombatVFX.play_sfx_2d(self, SFX_STEP, 1.0, 0.86, 1.14)
+		_footstep_timer = maxf(0.24, step_interval)
+		var vol := -13.5 if is_heavy_stride else -16.5
+		CombatVFX.play_sfx_2d(self, SFX_STEP, vol, 0.84, 1.12)
 
 
 func _face_target(target_node: Node3D, weight: float) -> void:
@@ -755,6 +813,7 @@ func _handle_combat_inputs(delta: float, move_dir: Vector3) -> void:
 				_attack_seq_id += 1
 				is_attacking = false
 				hitbox.deactivate()
+			_ensure_weapon_drawn()
 			is_guarding = true
 			guard_press_time = Time.get_ticks_msec() / 1000.0
 			visuals.play_anim("Sword_Block", 0.06, 1.25, true)
@@ -763,6 +822,7 @@ func _handle_combat_inputs(delta: float, move_dir: Vector3) -> void:
 
 	# Dedicated Weapon Art [Z] (Requires 1 Full Resolve Charge = 100!)
 	if Input.is_action_just_pressed("weapon_art"):
+		_ensure_weapon_drawn()
 		if is_guarding:
 			is_guarding = false
 		if _can_attack_grounded():
@@ -772,6 +832,7 @@ func _handle_combat_inputs(delta: float, move_dir: Vector3) -> void:
 
 	# Heavy Cleave [V]
 	if Input.is_action_just_pressed("attack_heavy"):
+		_ensure_weapon_drawn()
 		if is_guarding:
 			is_guarding = false
 		if not is_on_floor() and not is_jump_attacking:
@@ -784,6 +845,7 @@ func _handle_combat_inputs(delta: float, move_dir: Vector3) -> void:
 	# LMB: Zero-Lag Light Attack | RMB+LMB = Weapon Art (1 Resolve Charge) | Near Staggered Boss = Visceral Deathblow
 	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		if Input.is_action_just_pressed("attack_light"):
+			_ensure_weapon_drawn()
 			if is_guarding and _can_attack_grounded():
 				is_guarding = false
 				_start_weapon_art()

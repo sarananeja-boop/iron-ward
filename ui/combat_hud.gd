@@ -65,6 +65,9 @@ var _subtitle_timer: float = 0.0
 
 var _lock_reticle: Label
 var _locked_target: Node3D = null
+var _waypoint_entries: Array = []
+var _waypoint_labels: Array[Label] = []
+var _waypoint_root: Control = null
 
 
 func _ready() -> void:
@@ -104,6 +107,35 @@ func _process(delta: float) -> void:
 					_lock_reticle.visible = false
 		else:
 			_lock_reticle.visible = false
+
+	# Project subtle AC1-style diegetic world waypoints (◆ SERA 22m) so players never lose NPCs in town
+	if _waypoint_root != null:
+		_waypoint_root.visible = not _letterbox_active
+		if not _letterbox_active and cam != null:
+			var vp_size := get_viewport().get_visible_rect().size
+			var cam_pos := cam.global_position
+			for i in range(_waypoint_labels.size()):
+				var lbl: Label = _waypoint_labels[i]
+				if i >= _waypoint_entries.size():
+					lbl.visible = false
+					continue
+				var entry: Dictionary = _waypoint_entries[i]
+				var wpos: Vector3 = entry.get("pos", Vector3.ZERO)
+				var dist := cam_pos.distance_to(wpos)
+				if dist < 3.6 or dist > 95.0:
+					lbl.visible = false
+					continue
+				var behind := cam.is_position_behind(wpos)
+				var sp := cam.unproject_position(wpos)
+				if behind:
+					sp.x = vp_size.x - sp.x
+					sp.y = vp_size.y - 84.0
+				sp.x = clampf(sp.x, 76.0, vp_size.x - 160.0)
+				sp.y = clampf(sp.y, 44.0, vp_size.y - 84.0)
+				lbl.text = "◆ %s  %dm" % [String(entry.get("label", "")), int(round(dist))]
+				lbl.add_theme_color_override("font_color", entry.get("color", Color(0.96, 0.84, 0.50)))
+				lbl.position = sp - Vector2(68.0, 12.0)
+				lbl.visible = true
 
 	# Silent Sekiro-style crimson-gold deathblow diamond dot on boss chest when posture breaks (ZERO words!)
 	if _deathblow_label:
@@ -410,11 +442,30 @@ func _make_dark_panel() -> PanelContainer:
 	return p
 
 
+func set_objective_waypoints(entries: Array) -> void:
+	_waypoint_entries = entries
+	if _waypoint_root == null:
+		return
+	while _waypoint_labels.size() < entries.size():
+		var lbl := Label.new()
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_constant_override("outline_size", 4)
+		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.03, 0.92))
+		lbl.visible = false
+		_waypoint_root.add_child(lbl)
+		_waypoint_labels.append(lbl)
+
+
 func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+
+	_waypoint_root = Control.new()
+	_waypoint_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_waypoint_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_waypoint_root)
 
 	# Cinematic Letterbox Bars (smoothly animated during Boss Cold-Open & Phase II scenes)
 	_letterbox_top = ColorRect.new()
@@ -745,7 +796,7 @@ func _build_ui() -> void:
 	controls.offset_left = 24
 	controls.offset_bottom = -14
 	controls.offset_top = -38
-	controls.text = "[1/2/3] Weapons | LMB: Attack | RMB: Deflect | RMB+LMB / Z: Art (1 Resolve) | V: Heavy | Q: Vane Stance | R: Reckoning (3 Resolve) | Space: Jump | Shift/C: Dodge | F: Heal | Tab: Lock"
+	controls.text = "[1/2/3] Weapons | X: Sheath | LMB: Attack | RMB: Deflect | RMB+LMB / Z: Art | V: Heavy | Q: Vane Stance | R: Reckoning | Space: Jump | Shift/C: Dodge | F: Heal | Tab: Lock"
 	controls.add_theme_font_size_override("font_size", 11)
 	controls.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82, 0.88))
 	root.add_child(controls)
