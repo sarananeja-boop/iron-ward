@@ -336,8 +336,8 @@ func set_weapon_sheathed(sheathed: bool, play_sfx: bool = true) -> void:
 		if hitbox:
 			hitbox.deactivate()
 		if visuals and weapon_root:
-			# Mount blade cleanly along Kael's back (spine_03) for relaxed AC1-style town walking
-			visuals.attach_to_bone("spine_03", weapon_root, Vector3(0.06, 0.30, -0.16), Vector3(10.0, 0.0, -152.0))
+			# Mount blade flush along Kael's LEFT HIP/THIGH (pelvis) — hilt at left waist, blade hanging naturally down by his coat!
+			visuals.attach_to_bone("pelvis", weapon_root, Vector3(-0.21, 0.04, 0.06), Vector3(-158.0, 6.0, -5.0))
 	else:
 		if visuals and weapon_root:
 			var rot := Vector3(76.0, -14.0, 20.0) if is_vane_stance else Vector3(90.0, 0.0, 0.0)
@@ -506,9 +506,10 @@ func _physics_process(delta: float) -> void:
 	if _input_locked:
 		velocity.x = lerpf(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, 0.0, 10.0 * delta)
-		_apply_gravity(delta)
-		visuals.play_anim(_get_weapon_idle_anim(), 0.14, 1.0)
-		move_and_slide()
+		if not _cine_cam_active:
+			_apply_gravity(delta)
+			visuals.play_anim(_get_weapon_idle_anim(), 0.14, 1.0)
+			move_and_slide()
 		return
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")

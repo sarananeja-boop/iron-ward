@@ -1,43 +1,46 @@
 extends Node3D
 
-## Act 0 — "The Last Afternoon on Valen" (Full Living Prologue & World-Building Controller):
-##   Phase 1 — MORNING_DUTIES: Sunlit Valen morning -> Orrik sends Kael into the bustling Poor Quarter
-##             to deliver lamp oil to Old Harl, ring the Memorial Chime, and talk with Sera at the viaduct
-##             (kicking off Sera's mini side-quest "Sky-Glass & Warm Cider" + lively shop/villager interactions).
+## Act 0 — "The Last Afternoon on Valen" (Living AC1-Style Highland Prologue & Real-Time 3D Eclipse):
+##   Phase 1 — MORNING_DUTIES: Sunlit Valen morning -> Orrik sends Kael (sword sheathed at left hip)
+##             into the bustling Poor Quarter to deliver lamp oil to Old Harl, ring the Memorial Chime,
+##             and talk with Sera at the West Viaduct Overlook (plus Sera's mini side-quest & market shops).
 ##   Phase 2 — COMBAT_TRIALS: Warm afternoon -> Return to Orrik for the voiced 5-Trial Combat Mastery
 ##             Gauntlet & Vane Legacy Cutscene inside the chalk sparring ring.
-##   Phase 3 — GOLDEN_DUSK: Rich amber sunset -> Orrik hands over Bram's Vanguard -> Sera waits on the
-##             West Overlook Stone Steps for an intimate sitting heart-to-heart about Valen's future & Orun.
-##   Phase 4 — ECLIPSE_OMEN: Light the Parapet Watch-Beacon beside moored "The Ashen Reed" -> sky plunges
-##             into Eclipse ash-blue, dread horn booms, 3D Pale Tithe Dreadnought descends beneath Orun's
-##             rings -> seamless transition into the refreshed 5-panel Eclipse Cutscene!
+##   Phase 3 — GOLDEN_DUSK: Rich amber sunset -> Orrik hands over Bram's Vanguard -> Sera sits solidly on
+##             the West Overlook Stone Steps for an intimate heart-to-heart about Valen's future & Orun.
+##   Phase 4 — ECLIPSE_LIVE_CUTSCENE: Lighting the Parapet Watch-Beacon triggers a full 100% REAL-TIME 3D
+##             IN-ENGINE ECLIPSE CUTSCENE (3 Pale Tithe Dreadnoughts descending behind Orun, blazing
+##             drop-spikes slamming Valen, 10-ft Warlord vs. Mentor Orrik's Last Stand, and The Ashen Reed
+##             breaking anchor and launching into the darkened rings -> seamless transition into Planet 1!).
 
 enum ProloguePhase {
 	MORNING_DUTIES,
 	READY_FOR_TRIALS,
 	COMBAT_TRIALS,
 	GOLDEN_DUSK,
-	ECLIPSE_OMEN,
+	ECLIPSE_CINEMATIC,
 }
 
-const TEX_COBBLE_DIFF := "res://assets/textures/valen/red_sandstone_pavement_diff.jpg"
-const TEX_COBBLE_NOR := "res://assets/textures/valen/red_sandstone_pavement_nor.jpg"
-const TEX_COBBLE_ROUGH := "res://assets/textures/valen/red_sandstone_pavement_rough.jpg"
+const TEX_PAVE_DIFF := "res://assets/textures/valen/red_sandstone_pavement_diff.jpg"
+const TEX_PAVE_NOR := "res://assets/textures/valen/red_sandstone_pavement_nor.jpg"
+const TEX_PAVE_ROUGH := "res://assets/textures/valen/red_sandstone_pavement_rough.jpg"
 const TEX_ORUN_BANDS := "res://assets/textures/orun_planet_bands.png"
 const TEX_ORUN_RINGS := "res://assets/textures/orun_rings_alpha.png"
 
-# Ambient & Omen Audio
+# Original OG Sunlit Valen Ambient Music ONLY (zero music clash!) + Omen SFX
 const AUDIO_ACT0_AMBIENT := "res://assets/audio/music/act0_valen_sunlit_ambient.wav"
-const AUDIO_QUARTER_AMBIENT := "res://assets/audio/music/valen_poor_quarter_ambience.wav"
 const AUDIO_ECLIPSE_HORN := "res://assets/audio/music/valen_eclipse_omen_horn.wav"
 const SFX_CHIME_RING := "res://assets/audio/weapons/light_steel_deflect_01.wav"
 const SFX_SMITHY_CLANG := "res://assets/audio/combat/blade_clash_ring.wav"
+const SFX_ERUPT := "res://assets/audio/combat/bone_earth_eruption.wav"
+const SFX_AWAKENING := "res://assets/audio/awakening_surge.wav"
 
-# Real Voiced Prologue & Gauntlet Lines (All Sliced & Verified)
+# Real Voiced Prologue, Gauntlet & Live Eclipse Lines
 const VO_ORRIK_PROLOGUE_01 := "res://assets/audio/dialogue/orrik_prologue_01_errands.wav"
 const VO_ORRIK_PROLOGUE_02 := "res://assets/audio/dialogue/orrik_prologue_02_return_spar.wav"
 const VO_ORRIK_PROLOGUE_03 := "res://assets/audio/dialogue/orrik_prologue_03_vanguard.wav"
 const VO_ORRIK_PROLOGUE_04 := "res://assets/audio/dialogue/orrik_prologue_04_beacon.wav"
+const VO_ORRIK_ECLIPSE := "res://assets/audio/dialogue/mentor_orrik_eclipse.wav"
 const VO_SERA_PROLOGUE_01 := "res://assets/audio/dialogue/sera_prologue_01_errands.wav"
 const VO_SERA_PROLOGUE_02 := "res://assets/audio/dialogue/sera_prologue_02_stance.wav"
 const VO_SERA_PROLOGUE_03 := "res://assets/audio/dialogue/sera_prologue_03_sunset.wav"
@@ -52,8 +55,9 @@ const VO_VANE_CINE_01 := "res://assets/audio/dialogue/orrik_vane_cine_01.wav"
 const VO_VANE_CINE_02 := "res://assets/audio/dialogue/orrik_vane_cine_02.wav"
 const VO_VANE_CINE_03 := "res://assets/audio/dialogue/orrik_vane_cine_03.wav"
 
+const WARLORD_RIG := "res://assets/characters/varn_t2_rigged.glb"
 const QUEST_ACT0 := "res://data/quests/mq_00_homeworld_vigil.tres"
-const ECLIPSE_CUTSCENE := "res://scenes/cutscenes/eclipse_cutscene.tscn"
+const PLANET_01_SCENE := "res://scenes/planets/planet_01/arena_greybox.tscn"
 
 const RING_CENTER := Vector3(0.5, 0.0, -0.5)
 const RING_RADIUS := 5.45
@@ -73,7 +77,6 @@ const VILLAGER_BARKS := {
 
 @onready var player: Node = $Player
 @onready var orrik: Node = $MentorOrrik
-@onready var chime_beacon: Node = $MentorTaskBeacon
 @onready var hud: Node = $CombatHUD
 @onready var sun_light: DirectionalLight3D = $SunLight
 @onready var world_env: WorldEnvironment = $WorldEnvironment
@@ -82,10 +85,12 @@ var _phase: ProloguePhase = ProloguePhase.MORNING_DUTIES
 var _world_refs: Dictionary = {}
 var _orun_sphere: MeshInstance3D = null
 var _orun_mat: ShaderMaterial = null
-var _ambient_courtyard: AudioStreamPlayer = null
-var _ambient_quarter: AudioStreamPlayer = null
+var _ambient_player: AudioStreamPlayer = null
+var _vo_player: AudioStreamPlayer = null
+var _fade_overlay: ColorRect = null
 var _duck_timer: float = 0.0
 var _time_elapsed: float = 0.0
+var _ship_launching: bool = false
 
 # Morning Duties & Sera Mini Side-Quest State
 var _done_harl_oil: bool = false
@@ -116,14 +121,15 @@ func _ready() -> void:
 	_register_act0_quest()
 	_style_limestone_floor()
 	_build_real_3d_planet_orun()
+	_build_shared_vo_and_fade()
 
 	var builder := ValenWorldBuilder.new()
 	_world_refs = builder.build_valen_world(self)
 	_wire_world_interactables()
 	_build_sparring_ring_barrier()
-	_start_ambient_layers()
+	_start_og_sunlit_ambient()
 
-	# In Act 0, Kael starts relaxed with his blade sheathed across his back & earns House Vane's Stance from Orrik!
+	# Start relaxed with Kael's sword sheathed cleanly at his left hip!
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if player:
 		if nm == null or not nm.has_flag(&"flag_vane_stance_learned"):
@@ -154,15 +160,12 @@ func _ready() -> void:
 		if orrik.has_method("set_prompt_text"):
 			orrik.set_prompt_text("[E] Speak with Mentor Orrik")
 
-	if chime_beacon and chime_beacon.has_signal("interacted"):
-		chime_beacon.interacted.connect(_on_memorial_chime_rung)
-
 	_refresh_prologue_tracker()
 
-	# Opening sunlit morning send-off from Mentor Orrik (full voiced line!)
-	get_tree().create_timer(1.1).timeout.connect(func() -> void:
-		if is_inside_tree() and _phase == ProloguePhase.MORNING_DUTIES:
-			var dur := _play_vo_2d(VO_ORRIK_PROLOGUE_01, 13.5)
+	# Opening sunlit morning send-off from Mentor Orrik (exclusive voice bus — zero overlap!)
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		if is_inside_tree() and _phase == ProloguePhase.MORNING_DUTIES and not _dialogue_busy and not _cine_playing:
+			var dur := _play_vo_exclusive(VO_ORRIK_PROLOGUE_01, 13.5)
 			hud.show_subtitle(
 				"ORRIK",
 				"Before we spar, run these oil flasks down to Old Harl in the lower quarter, check the memorial chime, and tell Sera to stop sulking by the viaduct. A ward-blade knows who he's guarding.",
@@ -171,23 +174,58 @@ func _ready() -> void:
 	)
 
 
+func _build_shared_vo_and_fade() -> void:
+	_vo_player = AudioStreamPlayer.new()
+	_vo_player.name = "Act0ExclusiveVO"
+	_vo_player.volume_db = 4.5
+	add_child(_vo_player)
+
+	var fade_layer := CanvasLayer.new()
+	fade_layer.layer = 90
+	add_child(fade_layer)
+	_fade_overlay = ColorRect.new()
+	_fade_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade_layer.add_child(_fade_overlay)
+
+
+func _stop_all_voices() -> void:
+	if _vo_player != null and _vo_player.playing:
+		_vo_player.stop()
+	if orrik != null and orrik.has_method("stop_voice"):
+		orrik.stop_voice()
+
+
+func _play_vo_exclusive(wav_path: String, fallback_dur: float = 4.5) -> float:
+	## Single exclusive voice bus: stops any currently speaking character before playing the next line (ZERO overlap!).
+	_stop_all_voices()
+	var dur := fallback_dur
+	if wav_path != "" and ResourceLoader.exists(wav_path) and _vo_player != null:
+		var st := load(wav_path) as AudioStream
+		if st != null:
+			dur = maxf(2.0, st.get_length() + 0.35)
+			_vo_player.stream = st
+			_vo_player.play()
+	_duck_music(dur)
+	return dur
+
+
 func _process(delta: float) -> void:
 	_time_elapsed += delta
 	if _orun_sphere != null:
 		_orun_sphere.rotate_y(0.005 * delta)
 
-	# Gentle canyon updraft bobbing on moored "The Ashen Reed"
+	# Gentle canyon updraft bobbing on moored "The Ashen Reed" (disabled while launching during Eclipse!)
 	var ship: Node3D = _world_refs.get("ashen_reed")
-	if ship != null and is_instance_valid(ship):
+	if ship != null and is_instance_valid(ship) and not _ship_launching:
 		var base_y: float = _world_refs.get("ashen_reed_base_y", 1.65)
-		ship.position.y = base_y + sin(_time_elapsed * 0.72) * 0.32
-		ship.rotation_degrees.z = sin(_time_elapsed * 0.48) * 1.15
+		ship.position.y = base_y + sin(_time_elapsed * 0.72) * 0.28
+		ship.rotation_degrees.z = sin(_time_elapsed * 0.48) * 1.05
 
-	# Rotating wooden windmill sails & drifting sky-galleons across Valen's canyon vista
 	for wm in _world_refs.get("windmills", []):
-		if is_instance_valid(wm):
-			if wm.name == "WindmillRotor":
-				wm.rotate_z(-0.42 * delta)
+		if is_instance_valid(wm) and wm.name == "WindmillRotor":
+			wm.rotate_z(-0.42 * delta)
 	for dg in _world_refs.get("distant_galleons", []):
 		var gnode: Node3D = dg["node"]
 		if is_instance_valid(gnode):
@@ -198,38 +236,23 @@ func _process(delta: float) -> void:
 			elif gnode.position.x < -115.0:
 				gnode.position.x = 115.0
 
-	# Zone-based ambient audio crossfade (Courtyard breeze <-> bustling Poor Quarter windmills & chimes)
-	var in_quarter: bool = (player != null and player.global_position.x < -18.5)
-	var duck_db := -9.0 if _duck_timer > 0.0 else 0.0
-	if _duck_timer > 0.0:
-		_duck_timer = maxf(0.0, _duck_timer - delta)
-	if _phase == ProloguePhase.ECLIPSE_OMEN:
-		duck_db = -38.0
-	if _ambient_courtyard != null:
-		var target_c := (-24.0 if in_quarter else -17.0) + duck_db
-		_ambient_courtyard.volume_db = lerpf(_ambient_courtyard.volume_db, target_c, 3.2 * delta)
-	if _ambient_quarter != null:
-		var target_q := (-14.5 if in_quarter else -30.0) + duck_db
-		_ambient_quarter.volume_db = lerpf(_ambient_quarter.volume_db, target_q, 3.2 * delta)
+	# Clean single OG sunlit Valen music track (ducked smoothly during VO, fades out during Eclipse!)
+	if _ambient_player != null:
+		if _duck_timer > 0.0:
+			_duck_timer = maxf(0.0, _duck_timer - delta)
+		var target_db := -17.5
+		if _phase == ProloguePhase.ECLIPSE_CINEMATIC:
+			target_db = -52.0
+		elif _duck_timer > 0.0:
+			target_db = -26.0
+		_ambient_player.volume_db = lerpf(_ambient_player.volume_db, target_db, 4.0 * delta)
 
 
 func _duck_music(dur: float) -> void:
 	_duck_timer = maxf(_duck_timer, dur)
 
 
-func _play_vo_2d(wav_path: String, fallback_dur: float = 4.5) -> float:
-	var dur := fallback_dur
-	if wav_path != "" and ResourceLoader.exists(wav_path):
-		var st := load(wav_path) as AudioStream
-		if st != null:
-			dur = maxf(2.0, st.get_length() + 0.35)
-			CombatVFX.play_sfx_2d(self, wav_path, 4.5, 1.0, 1.0)
-	_duck_music(dur)
-	return dur
-
-
 func _wire_world_interactables() -> void:
-	# Watch-Beacon area
 	var w_area: Area3D = _world_refs.get("watch_area")
 	if w_area != null:
 		w_area.body_entered.connect(func(b: Node3D) -> void:
@@ -245,23 +268,24 @@ func _wire_world_interactables() -> void:
 					wp.visible = false
 		)
 
-	# World-building inspectables: Bram's Oil-Cloth Bundle & Dockside Aether-Core Manifest Crate
-	_add_inspect_point("bram_rack", _world_refs.get("bram_rack_pos", Vector3(-9.2, 0, 2.0)), "[E] Inspect Oil-Cloth Bundle (Bram's Blade)")
-	_add_inspect_point("dock_crate", _world_refs.get("dock_crate_pos", Vector3(19.6, 0, -7.8)), "[E] Inspect Dock Oil Crate & Mooring Manifest")
+	# Dedicated clean Quarter Memorial Chime Shrine (NO random Fragment I sci-fi reef popup!)
+	_add_inspect_point("memorial_chime", _world_refs.get("chime_pos", Vector3(-37.5, -4.2, -1.5)), "[E] Ring Quarter Memorial Chime", 3.1)
+	_add_inspect_point("bram_rack", _world_refs.get("bram_rack_pos", Vector3(-9.2, 0, 2.0)), "[E] Inspect Oil-Cloth Bundle (Bram's Blade)", 2.5)
+	_add_inspect_point("dock_crate", _world_refs.get("dock_crate_pos", Vector3(19.6, 0, -7.8)), "[E] Inspect Dock Oil Crate & Mooring Manifest", 2.5)
 
 
-func _add_inspect_point(key: String, pos: Vector3, prompt_txt: String) -> void:
+func _add_inspect_point(key: String, pos: Vector3, prompt_txt: String, radius: float = 2.6) -> void:
 	var holder := Node3D.new()
 	holder.name = "Inspect_" + key
 	holder.position = pos
 	add_child(holder)
 
 	var lbl := Label3D.new()
-	lbl.position = Vector3(0.0, 1.85, 0.0)
+	lbl.position = Vector3(0.0, 2.25 if key == "memorial_chime" else 1.85, 0.0)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 22
+	lbl.font_size = 23
 	lbl.outline_size = 7
-	lbl.modulate = Color(0.95, 0.90, 0.76)
+	lbl.modulate = Color(0.96, 0.90, 0.74)
 	lbl.text = prompt_txt
 	lbl.visible = false
 	holder.add_child(lbl)
@@ -272,7 +296,7 @@ func _add_inspect_point(key: String, pos: Vector3, prompt_txt: String) -> void:
 	area.collision_mask = 9
 	var col := CollisionShape3D.new()
 	var sp := SphereShape3D.new()
-	sp.radius = 2.6
+	sp.radius = radius
 	col.shape = sp
 	area.add_child(col)
 	holder.add_child(area)
@@ -295,9 +319,9 @@ func _update_watch_prompt() -> void:
 		return
 	if _phase == ProloguePhase.GOLDEN_DUSK:
 		if not _done_sera_sunset_steps:
-			wp.text = "[E] Light Watch-Beacon (Tip: Meet Sera on the Overlook Steps first!)"
+			wp.text = "[E] Light Watch-Beacon (Tip: Sit with Sera on the Overlook Steps first!)"
 		else:
-			wp.text = "[E] Light Sunset Watch-Beacon (Trigger The Eclipse)"
+			wp.text = "[E] Light Sunset Watch-Beacon"
 	else:
 		wp.text = "[E] Inspect Parapet Watch-Beacon"
 	wp.visible = _watch_beacon_near and not _cine_playing
@@ -315,8 +339,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_finish_vane_cutscene_into_drill()
 			"sera_steps":
 				_finish_sera_sunset_steps()
-			"eclipse_omen":
-				_launch_eclipse_cutscene()
+			"eclipse_live":
+				_transition_to_planet_01()
 		return
 
 	if event.keycode == KEY_M:
@@ -328,12 +352,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_play_vane_legacy_cutscene()
 		return
 	if event.keycode == KEY_G and not _cine_playing:
-		# Dev / preview shortcut: jump cleanly to Golden Dusk so Sera's Sunset Steps & Eclipse Omen can be tested immediately!
 		_enter_golden_dusk(true)
 		return
-	if event.keycode == KEY_P:
-		_abort_act0_cinematic()
-		_launch_eclipse_cutscene()
+	if event.keycode == KEY_P and not _cine_playing:
+		_play_eclipse_live_cinematic()
 		return
 
 	if event.physical_keycode == KEY_E and not _cine_playing and not _dialogue_busy:
@@ -341,21 +363,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_world_interact() -> void:
-	# 1. Watch-Beacon at the Sky-Dock
+	# Priority order guarantees pressing [E] at a Shrine / Story NPC NEVER simultaneously fires a passing villager!
 	if _watch_beacon_near:
 		if _phase == ProloguePhase.GOLDEN_DUSK:
-			_play_eclipse_omen_sequence()
+			_play_eclipse_live_cinematic()
 		else:
 			hud.show_subtitle("KAEL", "The parapet watch-beacon stays unlit until dusk—Orrik wants the morning duties and trials finished before the ring sets.", 4.8)
 		return
 
-	# 2. Old Harl (Oil delivery + Sera's brass spyglass lens)
+	if _near_inspectable == "memorial_chime":
+		_ring_memorial_chime()
+		return
+
 	var harl: ValenTownNPC = _world_refs.get("harl_npc")
 	if harl != null and harl.is_player_near():
 		_interact_with_harl(harl)
 		return
 
-	# 3. Sera (Morning viaduct conversation OR Golden Dusk Sunset Steps sitting scene!)
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if sera != null and sera.is_player_near():
 		if _phase == ProloguePhase.GOLDEN_DUSK:
@@ -364,27 +388,25 @@ func _handle_world_interact() -> void:
 			_interact_with_sera_morning(sera)
 		return
 
-	# 4. Poor Quarter Market Shopkeepers (Maren's Spice & Cider Stall, Tovin's Smithy)
 	for shop_npc in _world_refs.get("shop_npcs", []):
 		if shop_npc is ValenTownNPC and shop_npc.is_player_near():
 			_interact_with_shop(shop_npc)
 			return
 
-	# 5. World-building inspectables
 	if _near_inspectable == "bram_rack":
 		if _phase == ProloguePhase.GOLDEN_DUSK:
 			hud.show_subtitle("KAEL", "Empty oil-cloth left on the rack—Vanguard is finally in my hand where my father meant it to be.", 4.6)
 		else:
-			hud.show_subtitle("KAEL", "Bram Vane's Null-Iron blade, still bound in oiled canvas since he shipped out for Sable. Orrik won't unwrap it until I earn the Vane form.", 5.8)
+			hud.show_subtitle("KAEL", "Bram Vane's Null-Iron blade, still bound in oiled canvas since he shipped out for Sable. Orrik won't unwrap it until I earn the Vane form.", 5.6)
 		return
 	if _near_inspectable == "dock_crate":
-		hud.show_subtitle("DOCK MANIFEST", "The Ashen Reed — Keel Core Charge: 64%. Upper Houses tax clean Marrow shards at 80%; Iron Ward rations lamp oil to keep the lower quarter lit.", 6.4)
+		hud.show_subtitle("DOCK MANIFEST", "The Ashen Reed — Keel Core Charge: 64%. Upper Houses tax clean Marrow shards at 80%; Iron Ward rations lamp oil to keep the lower quarter lit.", 6.2)
 		return
 
-	# 6. Living Valen Citizens (grounded ambient one-liners)
 	for v in _world_refs.get("villager_npcs", []):
 		if v is ValenTownNPC and v.is_player_near():
 			var bark: Array = VILLAGER_BARKS.get(v.npc_id, [v.display_name.to_upper(), "Fair winds over the canyon today, Kael."])
+			_stop_all_voices()
 			v.speak_vo("", 4.2)
 			hud.show_subtitle(bark[0], bark[1], 4.6)
 			return
@@ -393,6 +415,29 @@ func _handle_world_interact() -> void:
 # =========================================================================
 # PHASE 1 — MORNING DUTIES, SHOPS & SERA'S MINI SIDE-QUEST
 # =========================================================================
+
+func _ring_memorial_chime() -> void:
+	_dialogue_busy = true
+	CombatVFX.play_sfx_2d(self, SFX_CHIME_RING, -3.5, 0.86, 0.92)
+	if not _done_chime:
+		_done_chime = true
+		var nm := get_node_or_null("/root/NarrativeManager")
+		if nm:
+			nm.set_flag(&"flag_act0_chime_rung", true)
+			nm.report_event(QuestObjectiveData.ObjectiveType.CUSTOM_FLAG, &"flag_act0_chime_rung")
+		var dur := _play_vo_exclusive(VO_KAEL_PROLOGUE_01, 5.8)
+		hud.show_subtitle("KAEL", "Bram Vane. First Ward. Still waiting for the ship that never came home.", dur)
+		var lbl: Label3D = _inspect_labels.get("memorial_chime")
+		if lbl:
+			lbl.text = "[E] Ring Quarter Memorial Chime (Honored)"
+		_check_morning_duties_complete()
+		_refresh_prologue_tracker()
+		await get_tree().create_timer(minf(dur, 4.5), true, false, true).timeout
+	else:
+		hud.show_subtitle("MEMORIAL CHIME", "Tarnished bronze tubes ring softly in the canyon breeze, inscribed with the names of fallen Iron Ward sailors.", 4.2)
+		await get_tree().create_timer(1.4, true, false, true).timeout
+	_dialogue_busy = false
+
 
 func _interact_with_harl(harl: ValenTownNPC) -> void:
 	_dialogue_busy = true
@@ -403,15 +448,16 @@ func _interact_with_harl(harl: ValenTownNPC) -> void:
 		_done_harl_oil = true
 		var nm := get_node_or_null("/root/NarrativeManager")
 		if nm:
-			nm.set_flag(&"flag_act0_harl_oil")
-		var d1 := harl.speak_vo(VO_HARL_PROLOGUE_01, 11.5, true)
-		_duck_music(d1)
+			nm.set_flag(&"flag_act0_harl_oil", true)
+			nm.report_event(QuestObjectiveData.ObjectiveType.CUSTOM_FLAG, &"flag_act0_harl_oil")
+		var d1 := _play_vo_exclusive(VO_HARL_PROLOGUE_01, 11.5)
+		harl.speak_vo("", d1)
 		hud.show_subtitle("OLD HARL", "Ah, Bram's boy—always on time with the lamp oil. The Upper Citadel forgot we exist down here, but the Iron Ward never did.", d1)
 		await get_tree().create_timer(d1, true, false, true).timeout
 		if not is_inside_tree():
 			return
-		var d2 := harl.speak_vo(VO_HARL_PROLOGUE_02, 11.5, true)
-		_duck_music(d2)
+		var d2 := _play_vo_exclusive(VO_HARL_PROLOGUE_02, 11.5)
+		harl.speak_vo("", d2)
 		hud.show_subtitle("OLD HARL", "Your father built half these windmills with his own hands before the war took him. Ring the quarter chime before you head back up—keeps the old names from fading.", d2)
 		await get_tree().create_timer(d2, true, false, true).timeout
 		if not is_inside_tree():
@@ -420,32 +466,22 @@ func _interact_with_harl(harl: ValenTownNPC) -> void:
 		_check_morning_duties_complete()
 	elif _sera_sidequest_active and not _has_spyglass_lens:
 		_has_spyglass_lens = true
+		_stop_all_voices()
 		harl.speak_vo("", 5.2)
 		CombatVFX.play_sfx_2d(self, SFX_CHIME_RING, -6.0, 1.35, 1.45)
 		hud.show_subtitle("OLD HARL", "Sera sent you for the brass spyglass lens? Ha—I ground the rim smooth this morning. Take it up to her; girl's got eyes bigger than this canyon.", 5.8)
 		if hud and hud.has_method("show_banner"):
 			hud.show_banner("RECEIVED — POLISHED BRASS SPYGLASS LENS", Color(0.92, 0.82, 0.54))
 		harl.set_prompt_text("[E] Speak with Old Harl")
-		await get_tree().create_timer(2.4, true, false, true).timeout
+		await get_tree().create_timer(2.0, true, false, true).timeout
 	else:
+		_stop_all_voices()
 		harl.speak_vo("", 4.2)
 		hud.show_subtitle("OLD HARL", "Lamps are burning steady tonight thanks to you, Kael. Don't keep Orrik waiting in that chalk ring.", 4.6)
-		await get_tree().create_timer(1.6, true, false, true).timeout
+		await get_tree().create_timer(1.4, true, false, true).timeout
 
 	_dialogue_busy = false
 	_refresh_prologue_tracker()
-
-
-func _on_memorial_chime_rung(bd: BeaconLogData) -> void:
-	if bd and bd.lore_entry and hud:
-		hud.show_lore_panel(bd.lore_entry)
-	CombatVFX.play_sfx_2d(self, SFX_CHIME_RING, -2.0, 0.86, 0.92)
-	if not _done_chime:
-		_done_chime = true
-		var dur := _play_vo_2d(VO_KAEL_PROLOGUE_01, 5.8)
-		hud.show_subtitle("KAEL", "Bram Vane. First Ward. Still waiting for the ship that never came home.", dur)
-		_check_morning_duties_complete()
-		_refresh_prologue_tracker()
 
 
 func _interact_with_sera_morning(sera: ValenTownNPC) -> void:
@@ -458,41 +494,40 @@ func _interact_with_sera_morning(sera: ValenTownNPC) -> void:
 		_sera_sidequest_active = true
 		var nm := get_node_or_null("/root/NarrativeManager")
 		if nm:
-			nm.set_flag(&"flag_act0_sera_met")
+			nm.set_flag(&"flag_act0_sera_met", true)
+			nm.report_event(QuestObjectiveData.ObjectiveType.CUSTOM_FLAG, &"flag_act0_sera_met")
 
-		# Multi-beat back-and-forth conversation establishing Sera's fire + her Mini Side-Quest!
-		var d1 := sera.speak_vo(VO_SERA_PROLOGUE_01, 7.6, true)
-		_duck_music(d1)
+		var d1 := _play_vo_exclusive(VO_SERA_PROLOGUE_01, 7.6)
+		sera.speak_vo("", d1)
 		hud.show_subtitle("SERA", "Running oil flasks for the lower quarter again, Kael? The Upper Houses sit behind stone walls while the Iron Ward plays errand boy.", d1)
 		await get_tree().create_timer(d1, true, false, true).timeout
 		if not is_inside_tree():
 			return
 
-		hud.show_subtitle("KAEL", "Someone has to keep their lamps lit, Sera. If the Citadel won't spare a single Marrow-core shard, the Ward steps in.", 4.6)
-		await get_tree().create_timer(4.6, true, false, true).timeout
+		hud.show_subtitle("KAEL", "Someone has to keep their lamps lit, Sera. If the Citadel won't spare a single Marrow-core shard, the Ward steps in.", 4.4)
+		await get_tree().create_timer(4.4, true, false, true).timeout
 		if not is_inside_tree():
 			return
 
-		var d2 := sera.speak_vo(VO_SERA_PROLOGUE_02, 10.6, true)
-		_duck_music(d2)
+		var d2 := _play_vo_exclusive(VO_SERA_PROLOGUE_02, 10.6)
+		sera.speak_vo("", d2)
 		hud.show_subtitle("SERA", "Orrik still hasn't taught you Bram's stance, has he? Don't waste it when he does. When the Pale Tithe ships finally drop below the ring, straight iron won't be enough to save Valen.", d2)
 		await get_tree().create_timer(d2, true, false, true).timeout
 		if not is_inside_tree():
 			return
 
-		var d3 := sera.speak_vo(VO_SERA_PROLOGUE_03, 5.8, true)
-		_duck_music(d3)
+		var d3 := _play_vo_exclusive(VO_SERA_PROLOGUE_03, 5.8)
+		sera.speak_vo("", d3)
 		hud.show_subtitle("SERA", "Go on—Orrik's waiting by the chalk ring. Try not to let him knock you onto your back before sunset.", d3)
 		await get_tree().create_timer(d3, true, false, true).timeout
 		if not is_inside_tree():
 			return
 
-		# Mini Side-Quest hook leading straight into the Sunset Steps scene!
 		sera.speak_vo("", 6.2)
 		hud.show_subtitle(
 			"SERA",
 			"Oh—and if Old Harl finished grinding my brass spyglass lens, grab it and two cups of Maren's spiced cider. Meet me on these steps at sunset once Orrik's done with you.",
-			6.6
+			6.4
 		)
 		if hud and hud.has_method("show_banner"):
 			hud.show_banner("SIDE QUEST — SKY-GLASS & WARM CIDER (SERA)", Color(0.88, 0.78, 0.56))
@@ -502,12 +537,13 @@ func _interact_with_sera_morning(sera: ValenTownNPC) -> void:
 		sera.set_prompt_text("[E] Speak with Sera")
 		_check_morning_duties_complete()
 	else:
+		_stop_all_voices()
 		sera.speak_vo("", 4.8)
 		if _has_spyglass_lens and _has_spiced_cider:
-			hud.show_subtitle("SERA", "You actually found the lens AND Maren's cider? Keep them warm—go finish Orrik's trials, then sit with me on these steps at dusk.", 5.4)
+			hud.show_subtitle("SERA", "You actually found the lens AND Maren's cider? Keep them warm—go finish Orrik's trials, then sit with me on these steps at dusk.", 5.2)
 		else:
-			hud.show_subtitle("SERA", "Old Harl's got my brass lens and Maren's pouring spiced cider over by the red awning. Finish up with Orrik—I'll save you a seat at sunset.", 5.4)
-		await get_tree().create_timer(2.0, true, false, true).timeout
+			hud.show_subtitle("SERA", "Old Harl's got my brass lens and Maren's pouring spiced cider over by the red awning. Finish up with Orrik—I'll save you a seat at sunset.", 5.2)
+		await get_tree().create_timer(1.8, true, false, true).timeout
 
 	_dialogue_busy = false
 	_refresh_prologue_tracker()
@@ -515,6 +551,7 @@ func _interact_with_sera_morning(sera: ValenTownNPC) -> void:
 
 func _interact_with_shop(shop_npc: ValenTownNPC) -> void:
 	_dialogue_busy = true
+	_stop_all_voices()
 	if player:
 		shop_npc.face_point(player.global_position, true)
 
@@ -522,29 +559,28 @@ func _interact_with_shop(shop_npc: ValenTownNPC) -> void:
 		shop_npc.speak_vo("", 5.2)
 		if not _has_spiced_cider:
 			_has_spiced_cider = true
-			hud.show_subtitle("MAREN — PROVISIONER", "Two stoneware cups of hot ginger cider on the house, Kael! Tell Sera she owes me a story next time she climbs back from the viaduct.", 5.6)
+			hud.show_subtitle("MAREN — PROVISIONER", "Two stoneware cups of hot ginger cider on the house, Kael! Tell Sera she owes me a story next time she climbs back from the viaduct.", 5.4)
 			if hud and hud.has_method("show_banner"):
 				hud.show_banner("RECEIVED — WARM HIGHLAND SPICED CIDER (×2)", Color(0.95, 0.74, 0.42))
-			# Refresh Kael's vitality from warm highland cider
 			if player and player.has_node("HealthComponent"):
 				var hc := player.get_node("HealthComponent")
 				if hc.has_method("heal"):
 					hc.heal(40.0)
 		else:
-			hud.show_subtitle("MAREN — PROVISIONER", "Fresh flatbread and saffron salt from the lower terraces—just keep those cider cups warm till dusk, lad.", 4.6)
-		await get_tree().create_timer(1.8, true, false, true).timeout
+			hud.show_subtitle("MAREN — PROVISIONER", "Fresh flatbread and saffron salt from the lower terraces—just keep those cider cups warm till dusk, lad.", 4.4)
+		await get_tree().create_timer(1.6, true, false, true).timeout
 	elif shop_npc.npc_id == &"npc_tovin":
 		shop_npc.speak_vo("", 5.2)
 		CombatVFX.play_sfx_2d(self, SFX_SMITHY_CLANG, -4.0, 1.05, 1.15)
 		CombatVFX.spawn_deflect_sparks(self, shop_npc.global_position + Vector3(0.0, 1.05, 0.35))
 		if not _smithy_honed:
 			_smithy_honed = true
-			hud.show_subtitle("TOVIN — IRONSMITH", "There—drew a clean whetstone edge down your Null-Iron fuller. Upper Houses laugh at heavy steel till a Marrow-grafted giant comes knocking.", 5.8)
+			hud.show_subtitle("TOVIN — IRONSMITH", "There—drew a clean whetstone edge down your Null-Iron fuller. Upper Houses laugh at heavy steel till a Marrow-grafted giant comes knocking.", 5.6)
 			if hud and hud.has_method("show_banner"):
 				hud.show_banner("BLADE HONED — NULL-IRON EDGE KEEN", Color(0.86, 0.88, 0.92))
 		else:
-			hud.show_subtitle("TOVIN — IRONSMITH", "Edge is singing true, Kael. Don't let Orrik chip it in the chalk ring.", 4.2)
-		await get_tree().create_timer(1.8, true, false, true).timeout
+			hud.show_subtitle("TOVIN — IRONSMITH", "Edge is singing true, Kael. Don't let Orrik chip it in the chalk ring.", 4.0)
+		await get_tree().create_timer(1.6, true, false, true).timeout
 
 	_dialogue_busy = false
 	_refresh_prologue_tracker()
@@ -571,18 +607,18 @@ func _on_orrik_interacted() -> void:
 	match _phase:
 		ProloguePhase.MORNING_DUTIES:
 			_dialogue_busy = true
-			var dur := _play_vo_2d(VO_ORRIK_PROLOGUE_01, 13.5)
+			var dur := _play_vo_exclusive(VO_ORRIK_PROLOGUE_01, 13.5)
 			hud.show_subtitle(
 				"ORRIK",
 				"Before we spar, run these oil flasks down to Old Harl in the lower quarter, check the memorial chime, and tell Sera to stop sulking by the viaduct. A ward-blade knows who he's guarding.",
 				dur
 			)
-			await get_tree().create_timer(minf(dur, 4.0), true, false, true).timeout
+			await get_tree().create_timer(minf(dur, 3.5), true, false, true).timeout
 			_dialogue_busy = false
 		ProloguePhase.READY_FOR_TRIALS:
 			_dialogue_busy = true
 			_phase = ProloguePhase.COMBAT_TRIALS
-			var dur := _play_vo_2d(VO_ORRIK_PROLOGUE_02, 7.4)
+			var dur := _play_vo_exclusive(VO_ORRIK_PROLOGUE_02, 7.4)
 			hud.show_subtitle("ORRIK", "Back in one piece. Good. Drop the satchel and step into the chalk ring—time to earn what your father left you.", dur)
 			await get_tree().create_timer(dur, true, false, true).timeout
 			_dialogue_busy = false
@@ -590,7 +626,7 @@ func _on_orrik_interacted() -> void:
 				orrik.request_gauntlet_start()
 		ProloguePhase.GOLDEN_DUSK:
 			_dialogue_busy = true
-			var dur := _play_vo_2d(VO_ORRIK_PROLOGUE_04, 5.5)
+			var dur := _play_vo_exclusive(VO_ORRIK_PROLOGUE_04, 5.5)
 			hud.show_subtitle("ORRIK", "Light the parapet watch-beacon before the ring sets. Tonight we drink to Bram.", dur)
 			await get_tree().create_timer(2.2, true, false, true).timeout
 			_dialogue_busy = false
@@ -600,6 +636,7 @@ func _abort_act0_cinematic() -> void:
 	_cine_token += 1
 	_cine_playing = false
 	_cine_kind = ""
+	_stop_all_voices()
 	if player and player.has_method("release_cinematic_camera"):
 		player.release_cinematic_camera()
 	if player and player.has_method("set_input_locked"):
@@ -629,6 +666,7 @@ func _finish_vane_cutscene_into_drill() -> void:
 func _play_gauntlet_intro_cutscene() -> void:
 	if player == null or orrik == null:
 		return
+	_stop_all_voices()
 	_cine_token += 1
 	var token := _cine_token
 	_cine_playing = true
@@ -686,6 +724,7 @@ func _play_gauntlet_intro_cutscene() -> void:
 func _play_vane_legacy_cutscene() -> void:
 	if player == null or orrik == null:
 		return
+	_stop_all_voices()
 	_cine_token += 1
 	var token := _cine_token
 	_cine_playing = true
@@ -763,7 +802,7 @@ func _on_spar_completed() -> void:
 
 
 # =========================================================================
-# PHASE 3 — GOLDEN DUSK: VANGUARD HANDOVER & SERA'S SUNSET STEPS SCENE
+# PHASE 3 — GOLDEN DUSK: VANGUARD HANDOVER & GROUNDED SUNSET STEPS SCENE
 # =========================================================================
 
 func _enter_golden_dusk(is_shortcut: bool) -> void:
@@ -775,14 +814,14 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 	_set_ring_barrier_enabled(false)
 	_transition_time_of_day("sunset")
 
-	# Move Sera onto the prominent West Overlook Stone Steps (sitting, looking out across the canyon toward Orun!)
+	# Sheath blade at left hip & seat Sera SOLIDLY ON TOP OF THE STONE BENCH (feet at Y=-4.20 on cobbles, hips resting on bench top at Y=-3.76!)
 	if player and player.has_method("set_weapon_sheathed"):
 		player.set_weapon_sheathed(true, false)
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if sera != null:
-		var step_pos: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -3.70, -9.8))
-		sera.global_position = step_pos + Vector3(-0.62, 0.02, -0.35)
-		sera.rotation_degrees = Vector3(0.0, 168.0, 0.0)
+		var bench_base: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -4.2, -9.8))
+		sera.global_position = bench_base + Vector3(-0.62, 0.0, 0.16)
+		sera.rotation_degrees = Vector3(0.0, 172.0, 0.0)
 		sera.role = ValenTownNPC.Role.SITTING
 		sera.play_pose("Sitting_Idle_Loop", 0.15, 0.90)
 		sera.set_prompt_text("[E] Sit with Sera on the Overlook Steps")
@@ -794,9 +833,9 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 	_refresh_prologue_tracker()
 
 	if not is_shortcut:
-		# Orrik's Golden Dusk Vanguard handover & Watch-Beacon cue (both full real VO lines!)
+		# Clean sequential handover with ZERO audio overlap!
 		_dialogue_busy = true
-		var d3 := _play_vo_2d(VO_ORRIK_PROLOGUE_03, 10.4)
+		var d3 := _play_vo_exclusive(VO_ORRIK_PROLOGUE_03, 10.4)
 		hud.show_subtitle(
 			"ORRIK",
 			"Your father wrapped Vanguard in oil-cloth before he shipped out to Sable. Plain iron won't bite through Pale Tithe bone—this will. Take it, Kael.",
@@ -805,29 +844,25 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 		await get_tree().create_timer(d3, true, false, true).timeout
 		if not is_inside_tree():
 			return
-		var d4 := _play_vo_2d(VO_ORRIK_PROLOGUE_04, 5.5)
+		var d4 := _play_vo_exclusive(VO_ORRIK_PROLOGUE_04, 5.5)
 		hud.show_subtitle("ORRIK", "Light the parapet watch-beacon before the ring sets. Tonight we drink to Bram.", d4)
 		await get_tree().create_timer(d4, true, false, true).timeout
 		_dialogue_busy = false
 		if is_inside_tree() and hud:
-			hud.show_subtitle("KAEL", "Before I light the watch-beacon... Sera's waiting down on the West Overlook steps.", 5.2)
+			hud.show_subtitle("KAEL", "Before I light the watch-beacon... Sera's waiting down on the West Overlook steps.", 5.0)
 	else:
-		if hud and hud.has_method("show_banner"):
-			hud.show_banner("GOLDEN DUSK — MEET SERA ON THE OVERLOOK STEPS", Color(0.96, 0.74, 0.36))
-		# Teleport Kael gracefully near the Poor Quarter steps if previewing Dusk
 		if player:
-			player.global_position = Vector3(-42.0, -4.1, -6.5)
+			player.global_position = Vector3(-42.0, -4.12, -7.2)
 
 
 func _play_sera_sunset_steps_scene() -> void:
-	## Emotional Berserk Golden-Age "Bonfire of Dreams" moment:
-	## Kael sits side-by-side next to Sera on the carved West Overlook Stone Steps facing the Poor Quarter
-	## lanterns, turning windmills, Upper-House Citadel, and golden ringed Orun—talking about Valen's future
-	## right before the Eclipse shatters everything!
+	## Grounded Sunset Steps heart-to-heart: BOTH Kael & Sera sit solidly on the stone bench (feet at Y=-4.20,
+	## hips resting on the Y=-3.76 stone bench top — ZERO sitting on air!).
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if player == null or sera == null:
 		return
 
+	_stop_all_voices()
 	_cine_token += 1
 	var token := _cine_token
 	_cine_playing = true
@@ -838,94 +873,72 @@ func _play_sera_sunset_steps_scene() -> void:
 		hud.set_letterbox(true)
 	sera.set_prompt_enabled(false)
 
-	# Keep Kael's sword sheathed across his back while sitting and talking with Sera!
 	if player.has_method("set_weapon_sheathed"):
 		player.set_weapon_sheathed(true, false)
-	var step_center: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -3.70, -9.8))
-	# Place both friends seated neatly on the front edge of the stone bench facing North (-Z) toward the Viaduct & ringed Orun!
-	var sera_pos := step_center + Vector3(-0.62, 0.02, -0.35)
-	var kael_pos := step_center + Vector3(0.58, 0.02, -0.35)
+
+	var bench_base: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -4.2, -9.8))
+	var sera_pos := bench_base + Vector3(-0.62, 0.0, 0.16)
+	var kael_pos := bench_base + Vector3(0.58, 0.0, 0.16)
 	sera.global_position = sera_pos
-	sera.rotation_degrees = Vector3(0.0, 168.0, 0.0)
+	sera.rotation_degrees = Vector3(0.0, 170.0, 0.0)
 	player.global_position = kael_pos
-	# Note: player.visuals faces -Z at rotation.y = 0 (opposite of raw human_male +Z forward)
-	player.visuals.rotation.y = deg_to_rad(14.0)
-	sera.play_pose("Sitting_Idle_Loop", 0.14, 0.88)
-	player.visuals.play_anim("Sitting_Idle_Loop", 0.18, 0.88, true)
+	player.visuals.rotation.y = deg_to_rad(10.0)
+	sera.play_pose("Sitting_Idle_Loop", 0.12, 0.88)
+	player.visuals.play_anim("Sitting_Idle_Loop", 0.12, 0.88, true)
 
 	var brought_gifts := _has_spyglass_lens or _has_spiced_cider
 
-	# Shot 1: Wide scenic two-shot from behind Kael & Sera sitting side-by-side overlooking the canyon, Citadel & ringed Orun!
-	var cam1_s := step_center + Vector3(0.25, 1.55, 3.65)
-	var cam1_e := step_center + Vector3(-0.15, 1.48, 3.15)
-	var look1 := step_center + Vector3(0.0, 1.25, -8.0)
+	# Shot 1: Wide scenic two-shot from behind Kael & Sera seated solidly on the stone bench overlooking Orun & the Citadel
+	var cam1_s := bench_base + Vector3(0.25, 1.55, 3.65)
+	var cam1_e := bench_base + Vector3(-0.15, 1.48, 3.15)
+	var look1 := bench_base + Vector3(0.0, 1.35, -8.0)
 	player.start_cinematic_shot(cam1_s, cam1_e, look1, 48.0, 0.25, true)
 	sera.play_pose("Sitting_Talking_Loop", 0.16, 0.88)
 	if brought_gifts:
-		hud.show_subtitle(
-			"SERA",
-			"Look at that—Harl's brass lens and Maren's hot cider, both still intact. Maybe Orrik didn't rattle your skull as hard as I hoped.",
-			6.2
-		)
+		hud.show_subtitle("SERA", "Look at that—Harl's brass lens and Maren's hot cider, both still intact. Maybe Orrik didn't rattle your skull as hard as I hoped.", 6.0)
 	else:
-		hud.show_subtitle(
-			"SERA",
-			"You made it before the ring dipped. Come on, sit—my legs are still aching from watching the viaduct since noon.",
-			5.6
-		)
-	await get_tree().create_timer(6.2 if brought_gifts else 5.6, true, false, true).timeout
+		hud.show_subtitle("SERA", "You made it before the ring dipped. Come on, sit—my legs are still aching from watching the viaduct since noon.", 5.4)
+	await get_tree().create_timer(6.0 if brought_gifts else 5.4, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
-	# Shot 2: Intimate golden-hour side profile looking past Kael to Sera gazing at the Citadel spires
-	var cam2_s := step_center + Vector3(2.85, 1.15, -0.65)
-	var cam2_e := step_center + Vector3(2.45, 1.12, -0.95)
-	var look2 := sera_pos + Vector3(0.0, 0.96, 0.0)
+	# Shot 2: Golden-hour side profile showing both seated cleanly on the stone bench
+	var cam2_s := bench_base + Vector3(3.15, 1.25, -0.45)
+	var cam2_e := bench_base + Vector3(2.75, 1.22, -0.75)
+	var look2 := sera_pos + Vector3(0.0, 0.95, 0.0)
 	player.start_cinematic_shot(cam2_s, cam2_e, look2, 42.0, 0.22, true)
-	hud.show_subtitle(
-		"SERA",
-		"Look up at those white spires, Kael. Every lamp down here burns cheap oil while the Upper Houses float on clean Marrow-cores and pretend the canyon doesn't exist.",
-		7.2
-	)
-	await get_tree().create_timer(7.2, true, false, true).timeout
+	hud.show_subtitle("SERA", "Look up at those white spires, Kael. Every lamp down here burns cheap oil while the Upper Houses float on clean Marrow-cores and pretend the canyon doesn't exist.", 7.0)
+	await get_tree().create_timer(7.0, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
-	# Shot 3: Reverse warm profile on Kael answering with quiet resolve
-	var cam3_s := step_center + Vector3(-2.75, 1.14, -0.70)
-	var cam3_e := step_center + Vector3(-2.35, 1.12, -1.00)
-	var look3 := kael_pos + Vector3(0.0, 0.96, 0.0)
+	# Shot 3: Reverse profile on Kael answering
+	var cam3_s := bench_base + Vector3(-3.05, 1.24, -0.50)
+	var cam3_e := bench_base + Vector3(-2.65, 1.22, -0.80)
+	var look3 := kael_pos + Vector3(0.0, 0.95, 0.0)
 	player.start_cinematic_shot(cam3_s, cam3_e, look3, 42.0, 0.22, true)
 	sera.play_pose("Sitting_Idle_Loop", 0.18, 0.88)
 	player.visuals.play_anim("Sitting_Talking_Loop", 0.18, 0.90, true)
-	hud.show_subtitle(
-		"KAEL",
-		"It won't stay like this. Orrik gave me Vanguard today. Once The Ashen Reed's keel-core is topped off, I'm sailing past Orun's rings—to find what happened to my father, and bring back enough Aether-cores to light every terrace down here.",
-		8.8
-	)
-	await get_tree().create_timer(8.8, true, false, true).timeout
+	hud.show_subtitle("KAEL", "It won't stay like this. Orrik gave me Vanguard today. Once The Ashen Reed's keel-core is topped off, I'm sailing past Orun's rings—to find what happened to my father, and bring back enough Aether-cores to light every terrace down here.", 8.5)
+	await get_tree().create_timer(8.5, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
-	# Shot 4: Close front-quarter two-shot of both friends in the warm lantern & sunset rim light — the pact before the Eclipse!
-	var cam4_s := step_center + Vector3(0.45, 1.16, -2.55)
-	var cam4_e := step_center + Vector3(0.10, 1.12, -2.18)
-	var look4 := step_center + Vector3(0.0, 0.94, 0.0)
+	# Shot 4: Close front-quarter two-shot in warm lantern rim light
+	var cam4_s := bench_base + Vector3(0.45, 1.20, -2.45)
+	var cam4_e := bench_base + Vector3(0.10, 1.16, -2.08)
+	var look4 := bench_base + Vector3(0.0, 0.92, 0.0)
 	player.start_cinematic_shot(cam4_s, cam4_e, look4, 40.0, 0.20, true)
 	player.visuals.play_anim("Sitting_Idle_Loop", 0.18, 0.88, true)
 	sera.play_pose("Sitting_Talking_Loop", 0.18, 0.88)
-	hud.show_subtitle(
-		"SERA",
-		"Then don't you dare weigh anchor without me, Kael Vane. One way or another, we're getting Valen out from under the Citadel's shadow... Now go light that watch-beacon before Orrik yells across the whole gorge. Same steps tomorrow?",
-		9.2
-	)
-	await get_tree().create_timer(9.2, true, false, true).timeout
+	hud.show_subtitle("SERA", "Then don't you dare weigh anchor without me, Kael Vane. One way or another, we're getting Valen out from under the Citadel's shadow... Now go light that watch-beacon before Orrik yells across the whole gorge. Same steps tomorrow?", 9.0)
+	await get_tree().create_timer(9.0, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
 	player.visuals.play_anim("Sitting_Talking_Loop", 0.16, 0.90, true)
-	hud.show_subtitle("KAEL", "Same steps tomorrow, Sera.", 3.4)
-	await get_tree().create_timer(3.4, true, false, true).timeout
+	hud.show_subtitle("KAEL", "Same steps tomorrow, Sera.", 3.2)
+	await get_tree().create_timer(3.2, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
@@ -937,10 +950,10 @@ func _finish_sera_sunset_steps() -> void:
 	_done_sera_sunset_steps = true
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if nm:
-		nm.set_flag(&"flag_act0_sera_sunset_pact")
+		nm.set_flag(&"flag_act0_sera_sunset_pact", true)
 	if player:
-		var step_center: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -3.70, -9.8))
-		player.global_position = step_center + Vector3(0.55, 0.05, 1.95)
+		var bench_base: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -4.2, -9.8))
+		player.global_position = bench_base + Vector3(0.55, 0.05, 2.25)
 		player.visuals.play_anim("Idle_Loop", 0.15, 1.0, true)
 	var sera: ValenTownNPC = _world_refs.get("sera_npc")
 	if sera:
@@ -954,79 +967,244 @@ func _finish_sera_sunset_steps() -> void:
 
 
 # =========================================================================
-# PHASE 4 — LIVE ECLIPSE OMEN SEQUENCE -> REFRESHED 5-PANEL ECLIPSE CUTSCENE
+# PHASE 4 — 100% REAL-TIME 3D IN-ENGINE ECLIPSE CUTSCENE (ZERO 2D SLIDESHOW!)
 # =========================================================================
 
-func _play_eclipse_omen_sequence() -> void:
+func _play_eclipse_live_cinematic() -> void:
+	## Organic, seamless real-time 3D in-engine Eclipse sequence right inside live Valen:
+	##   Shot 1: Beacon ignites -> Sky plunges into Eclipse twilight -> Dreadnought fleet descends beneath Orun
+	##   Shot 2: Blazing Pale Tithe Drop-Spikes slam into Valen's courtyard & roofs with real shockwaves & ash
+	##   Shot 3: 10-ft 3D Pale Tithe Warlord confronts Mentor Orrik at the dock gate — Orrik clashes steel & yells his real VO!
+	##   Shot 4: The Ashen Reed's keel core flares & the wooden Aether-Galleon lifts off into the eclipsed rings of Orun
+	##   Shot 5: Fade through dark void -> seamless transition straight into Planet 1 (Sable)!
 	if _cine_playing or player == null:
 		return
-	_phase = ProloguePhase.ECLIPSE_OMEN
+	_stop_all_voices()
+	_phase = ProloguePhase.ECLIPSE_CINEMATIC
 	_cine_token += 1
 	var token := _cine_token
 	_cine_playing = true
-	_cine_kind = "eclipse_omen"
+	_cine_kind = "eclipse_live"
 	if player.has_method("set_input_locked"):
 		player.set_input_locked(true)
 	if hud and hud.has_method("set_letterbox"):
 		hud.set_letterbox(true)
+	_update_hud_waypoints()
 	var wp: Label3D = _world_refs.get("watch_prompt")
 	if wp:
 		wp.visible = false
 
-	# Beacon brazier flares dramatically!
+	# --- SHOT 1: Beacon flare + Sky Eclipse + Colossal 3D Dreadnought Fleet Descending Beneath Orun ---
 	var wl: OmniLight3D = _world_refs.get("watch_light")
 	if wl:
-		wl.light_energy = 7.5
-		wl.omni_range = 18.0
+		wl.light_energy = 8.5
+		wl.omni_range = 22.0
 	CombatVFX.spawn_deflect_sparks(self, Vector3(22.2, 2.0, -1.2))
-	CombatVFX.play_sfx_2d(self, SFX_CHIME_RING, -3.0, 0.65, 0.72)
-
-	# Plunge Valen's golden dusk into cold ash-blue Eclipse dread + reveal 3D Pale Tithe Dreadnought!
+	CombatVFX.play_sfx_2d(self, SFX_CHIME_RING, -3.0, 0.62, 0.68)
 	_transition_time_of_day("eclipse")
+
 	var dread: Node3D = _world_refs.get("dreadnought")
 	if dread != null:
 		dread.visible = true
-		dread.position = Vector3(42.0, 108.0, -135.0)
+		dread.position = Vector3(36.0, 102.0, -132.0)
 		var dtw := create_tween()
-		dtw.tween_property(dread, "position", Vector3(36.0, 56.0, -108.0), 8.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		dtw.tween_property(dread, "position", Vector3(32.0, 52.0, -104.0), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		# Spawn 2 flanking escort Dreadnought silhouettes in the eclipsed sky!
+		for offset in [Vector3(-62.0, 18.0, -34.0), Vector3(58.0, 26.0, -45.0)]:
+			var flank := dread.duplicate() as Node3D
+			flank.scale = Vector3.ONE * 0.72
+			flank.position = dread.position + offset
+			dread.get_parent().add_child(flank)
+			var ftw := create_tween()
+			ftw.tween_property(flank, "position", Vector3(32.0, 52.0, -104.0) + offset * 0.85, 10.5).set_trans(Tween.TRANS_SINE)
 
-	# Deep bone-rattling dread horn swell!
 	if ResourceLoader.exists(AUDIO_ECLIPSE_HORN):
-		CombatVFX.play_sfx_2d(self, AUDIO_ECLIPSE_HORN, 2.0, 1.0, 1.0)
+		CombatVFX.play_sfx_2d(self, AUDIO_ECLIPSE_HORN, 2.5, 1.0, 1.0)
 
-	# Shot 1: Grounded over-Kael's-shoulder looking past the blazing beacon & moored The Ashen Reed toward the darkening sky & descending Dreadnought!
-	var beacon_base := Vector3(22.2, 0.1, -1.2)
-	player.global_position = Vector3(20.2, 0.1, -1.4)
-	player.visuals.rotation.y = deg_to_rad(-145.0)
-	player.visuals.play_anim("Sword_Idle", 0.15, 0.95, true)
+	player.global_position = Vector3(20.2, 0.08, -1.5)
+	player.visuals.rotation.y = deg_to_rad(-140.0)
+	if player.has_method("set_weapon_sheathed"):
+		player.set_weapon_sheathed(false, false)
+	player.visuals.play_anim("Sword_Idle", 0.14, 0.95, true)
 
-	var cam_s := Vector3(18.6, 1.78, 0.65)
-	var cam_e := Vector3(19.4, 2.05, -0.35)
-	var look_dread := Vector3(36.0, 50.0, -108.0)
-	player.start_cinematic_shot(cam_s, cam_e, look_dread, 54.0, 0.20, true)
-
-	await get_tree().create_timer(2.6, true, false, true).timeout
+	player.start_cinematic_shot(
+		Vector3(18.6, 1.78, 0.65),
+		Vector3(19.5, 2.02, -0.40),
+		Vector3(32.0, 48.0, -104.0),
+		54.0, 0.22, true
+	)
+	await get_tree().create_timer(2.2, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
-	var k_dur := _play_vo_2d(VO_KAEL_PROLOGUE_02, 3.6)
+	var k_dur := _play_vo_exclusive(VO_KAEL_PROLOGUE_02, 3.6)
 	hud.show_subtitle("KAEL", "Orrik... the ring's going dark. That's not a storm...", k_dur)
-
-	await get_tree().create_timer(k_dur + 1.4, true, false, true).timeout
+	await get_tree().create_timer(k_dur + 0.6, true, false, true).timeout
 	if token != _cine_token or not is_inside_tree():
 		return
 
-	_launch_eclipse_cutscene()
+	# --- SHOT 2: Blazing 3D Pale Tithe Drop-Spikes Slamming Into Valen's Courtyard! ---
+	player.start_cinematic_shot(
+		Vector3(-9.5, 4.8, 12.2),
+		Vector3(-6.2, 3.8, 9.8),
+		Vector3(4.5, 1.6, -4.5),
+		52.0, 0.30, true
+	)
+	_spawn_falling_drop_spike(Vector3(3.5, 0.0, -5.5), 0.15)
+	_spawn_falling_drop_spike(Vector3(-4.2, 0.0, -8.2), 0.95)
+	_spawn_falling_drop_spike(Vector3(8.4, 0.0, 1.2), 1.65)
+	await get_tree().create_timer(3.4, true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+
+	# --- SHOT 3: 10-ft 3D Pale Tithe Warlord Lands & Mentor Orrik's Last Stand at the Sky-Dock Gate! ---
+	var warlord := _spawn_eclipse_warlord(Vector3(11.2, 0.08, -4.8))
+	if orrik != null:
+		orrik.state = orrik.State.CUTSCENE
+		orrik.global_position = Vector3(15.2, 0.08, -4.8)
+		# Orrik's rig faces -Z at 0 deg -> +90 deg faces -X (West) directly toward the 10-ft Warlord!
+		orrik.visuals.rotation.y = deg_to_rad(90.0)
+		orrik.visuals.play_anim("mixamo/Sword_And_Shield_Block_Idle", 0.12, 0.95, true)
+		if orrik.get("prompt_label"):
+			orrik.prompt_label.visible = false
+
+	# Grounded eye-level hero two-shot framing Orrik bracing against the towering 10-ft skull-helmed Warlord!
+	player.start_cinematic_shot(
+		Vector3(13.8, 1.82, 0.85),
+		Vector3(14.4, 1.72, -0.25),
+		Vector3(13.0, 1.55, -4.8),
+		46.0, 0.28, true
+	)
+	CombatVFX.spawn_ground_shockwave(self, Vector3(11.2, 0.05, -4.8), 6.5)
+	CombatVFX.play_sfx_2d(self, SFX_ERUPT, 0.5, 0.88, 0.96)
+	player.add_camera_shake(0.35)
+
+	var o_dur := _play_vo_exclusive(VO_ORRIK_ECLIPSE, 6.2)
+	hud.show_subtitle("ORRIK", "Get to The Ashen Reed, Kael! Don't look back—survive!", o_dur)
+
+	# Mid-line steel clash explosion between Orrik and the 10-ft Warlord!
+	await get_tree().create_timer(minf(2.6, o_dur * 0.5), true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+	if warlord != null and is_instance_valid(warlord):
+		var w_rig: HumanoidRigController = warlord.get_node_or_null("Visuals") as HumanoidRigController
+		if w_rig:
+			w_rig.play_anim("mixamo/Great_Sword_Slash", 0.08, 0.92, true)
+	CombatVFX.spawn_blade_clash_burst(self, Vector3(13.4, 1.65, -4.8), true)
+	CombatVFX.play_sfx_2d(self, SFX_SMITHY_CLANG, 2.0, 0.86, 0.94)
+	player.add_camera_shake(0.45)
+
+	await get_tree().create_timer(maxf(1.8, o_dur - 2.6), true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+
+	# --- SHOT 4: The Ashen Reed Breaks Anchor & Ascends Into the Eclipsed Rings of Orun! ---
+	var ship: Node3D = _world_refs.get("ashen_reed")
+	_ship_launching = true
+	player.start_cinematic_shot(
+		Vector3(19.5, 2.6, 2.2),
+		Vector3(21.2, 3.8, -0.6),
+		Vector3(34.5, 11.5, -10.5),
+		56.0, 0.25, true
+	)
+	CombatVFX.play_sfx_2d(self, SFX_AWAKENING, 1.5, 0.90, 0.98)
+	CombatVFX.spawn_deflect_sparks(self, Vector3(24.1, 0.8, -8.2))
+	CombatVFX.spawn_deflect_sparks(self, Vector3(24.1, 0.8, -1.6))
+
+	if ship != null and is_instance_valid(ship):
+		var stw := create_tween().set_parallel(true)
+		stw.tween_property(ship, "position", Vector3(46.0, 26.0, -36.0), 5.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		stw.tween_property(ship, "rotation_degrees", Vector3(14.0, -42.0, -6.0), 5.6).set_trans(Tween.TRANS_SINE)
+
+	hud.show_subtitle("KAEL", "Orrik... Sera... hold on!", 3.6)
+	await get_tree().create_timer(3.8, true, false, true).timeout
+	if token != _cine_token or not is_inside_tree():
+		return
+
+	# Smooth cinematic fade to black -> Planet 1 (Sable)!
+	if _fade_overlay != null:
+		var ftw := create_tween()
+		ftw.tween_property(_fade_overlay, "color:a", 1.0, 1.4)
+		await ftw.finished
+	if token != _cine_token or not is_inside_tree():
+		return
+
+	_transition_to_planet_01()
 
 
-func _launch_eclipse_cutscene() -> void:
+func _spawn_falling_drop_spike(impact_pos: Vector3, delay_s: float) -> void:
+	await get_tree().create_timer(delay_s, true, false, true).timeout
+	if not is_inside_tree() or _phase != ProloguePhase.ECLIPSE_CINEMATIC:
+		return
+	var spike := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.72
+	cm.bottom_radius = 0.14
+	cm.height = 5.4
+	cm.radial_segments = 6
+	spike.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.16, 0.15, 0.17)
+	mat.metallic = 0.65
+	mat.roughness = 0.42
+	mat.emission_enabled = true
+	mat.emission = Color(0.95, 0.42, 0.12)
+	mat.emission_energy_multiplier = 1.4
+	spike.material_override = mat
+	spike.position = impact_pos + Vector3(8.0, 42.0, -14.0)
+	spike.rotation_degrees = Vector3(18.0, 0.0, 12.0)
+	add_child(spike)
+
+	var tw := create_tween()
+	tw.tween_property(spike, "position", impact_pos + Vector3(0.0, 2.2, 0.0), 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if is_inside_tree():
+			CombatVFX.spawn_ground_shockwave(self, impact_pos + Vector3(0.0, 0.08, 0.0), 5.5)
+			CombatVFX.spawn_blade_clash_burst(self, impact_pos + Vector3(0.0, 1.1, 0.0), true)
+			CombatVFX.play_sfx_2d(self, SFX_ERUPT, -1.5, 0.85, 1.05)
+			if player:
+				player.add_camera_shake(0.32)
+	)
+
+
+func _spawn_eclipse_warlord(pos: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "EclipseWarlord"
+	root.position = pos
+	root.rotation_degrees.y = 90.0
+	add_child(root)
+
+	var vis := Node3D.new()
+	vis.name = "Visuals"
+	vis.set_script(load("res://scripts/combat/humanoid_rig_controller.gd"))
+	root.add_child(vis)
+	var rig := vis as HumanoidRigController
+	if ResourceLoader.exists(WARLORD_RIG):
+		var inst := (load(WARLORD_RIG) as PackedScene).instantiate() as Node3D
+		inst.name = "RigModel"
+		inst.scale = Vector3.ONE * 1.58  # Towering 10-ft Pale Tithe Giant!
+		vis.add_child(inst)
+		rig.setup_rig()
+		var wroot := Node3D.new()
+		wroot.name = "WarlordBlade"
+		vis.add_child(wroot)
+		CharacterWardrobe.build_weapon_mesh(wroot, WeaponData.WeaponStyle.CLEAVER)
+		wroot.scale = Vector3.ONE * 0.95
+		rig.attach_weapon_to_right_palm(wroot, Vector3(90.0, 0.0, 0.0))
+		rig.play_anim("mixamo/Great_Sword_Idle", 0.0, 0.85, true)
+	return root
+
+
+func _transition_to_planet_01() -> void:
 	_abort_act0_cinematic()
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if nm:
 		nm.report_event(QuestObjectiveData.ObjectiveType.REACH_ZONE, &"zone_act0_landing_pad")
-	if ResourceLoader.exists(ECLIPSE_CUTSCENE):
-		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		get_tree().change_scene_to_file(ECLIPSE_CUTSCENE)
+		nm.set_flag(&"flag_hub_arrived", true)
+		nm.set_flag(&"flag_vanguard_unlocked", true)
+	if ResourceLoader.exists(PLANET_01_SCENE):
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		get_tree().change_scene_to_file(PLANET_01_SCENE)
 
 
 # =========================================================================
@@ -1039,7 +1217,7 @@ func _transition_time_of_day(preset: String) -> void:
 	var env := world_env.environment
 	var sky_mat := env.sky.sky_material as ProceduralSkyMaterial if env.sky else null
 	var tw := create_tween().set_parallel(true)
-	var dur := 2.6
+	var dur := 2.4
 
 	var sun_col := Color(1.0, 0.95, 0.84)
 	var sun_energy := 1.85
@@ -1070,15 +1248,15 @@ func _transition_time_of_day(preset: String) -> void:
 			fog_den = 0.0024
 			lantern_boost = 2.95
 		"eclipse":
-			dur = 2.2
-			sun_col = Color(0.46, 0.52, 0.68)
-			sun_energy = 0.38
+			dur = 2.0
+			sun_col = Color(0.54, 0.42, 0.44)
+			sun_energy = 0.44
 			sun_rot = Vector3(-12.0, -60.0, 0.0)
-			sky_top = Color(0.03, 0.04, 0.08)
-			sky_hor = Color(0.24, 0.14, 0.12)
-			fog_col = Color(0.14, 0.16, 0.22)
-			fog_den = 0.0046
-			lantern_boost = 3.8
+			sky_top = Color(0.03, 0.03, 0.07)
+			sky_hor = Color(0.32, 0.14, 0.10)
+			fog_col = Color(0.16, 0.14, 0.18)
+			fog_den = 0.0044
+			lantern_boost = 4.2
 
 	tw.tween_property(sun_light, "light_color", sun_col, dur)
 	tw.tween_property(sun_light, "light_energy", sun_energy, dur)
@@ -1103,44 +1281,28 @@ func _refresh_prologue_tracker() -> void:
 	if not hud.has_method("set_trial_status"):
 		return
 	if _phase == ProloguePhase.COMBAT_TRIALS:
-		return  # Orrik's 5-Trial tracker drives the top-right card during trials
+		return
 
 	match _phase:
 		ProloguePhase.MORNING_DUTIES:
-			# Keep HUD crisp: only show the secondary side-quest card once Sera gives "Sky-Glass & Warm Cider"
 			if _sera_sidequest_active:
 				var sq_lines: Array[String] = []
 				sq_lines.append(("[✓] " if _has_spyglass_lens else "[ ] ") + "Get Brass Spyglass Lens from Old Harl")
 				sq_lines.append(("[✓] " if _has_spiced_cider else "[ ] ") + "Grab Warm Spiced Cider from Maren's Stall")
-				hud.set_trial_status(
-					"SIDE QUEST — SERA'S SUNSET",
-					"\n".join(sq_lines),
-					"Bring both to Sera on the West Overlook Steps at Dusk",
-					true
-				)
+				hud.set_trial_status("SIDE QUEST — SERA'S SUNSET", "\n".join(sq_lines), "Bring both to Sera on the Overlook Steps at Dusk", true)
 			else:
 				hud.set_trial_status("", "", "", false)
 		ProloguePhase.READY_FOR_TRIALS:
 			if _sera_sidequest_active and (not _has_spyglass_lens or not _has_spiced_cider):
-				hud.set_trial_status(
-					"SIDE QUEST — SERA'S SUNSET",
-					"Optional: Pick up Harl's lens & Maren's cider before dusk.",
-					"Or return up the West stairs to Mentor Orrik",
-					true
-				)
+				hud.set_trial_status("SIDE QUEST — SERA'S SUNSET", "Optional: Pick up Harl's lens & Maren's cider before dusk.", "Or return up the West stairs to Mentor Orrik", true)
 			else:
 				hud.set_trial_status("", "", "", false)
 		ProloguePhase.GOLDEN_DUSK:
 			if not _done_sera_sunset_steps:
-				hud.set_trial_status(
-					"GOLDEN DUSK — SERA",
-					"[★] Meet Sera on the West Overlook Stone Steps\n[ ] Light the Parapet Watch-Beacon at the East Sky-Dock",
-					"Press [E] on the West Overlook Steps to sit with Sera",
-					true
-				)
+				hud.set_trial_status("GOLDEN DUSK — SERA", "[★] Meet Sera on the West Overlook Stone Steps\n[ ] Light the Parapet Watch-Beacon at the East Sky-Dock", "Press [E] on the West Overlook Steps to sit with Sera", true)
 			else:
 				hud.set_trial_status("", "", "", false)
-		ProloguePhase.ECLIPSE_OMEN:
+		ProloguePhase.ECLIPSE_CINEMATIC:
 			hud.set_trial_status("", "", "", false)
 
 
@@ -1173,11 +1335,13 @@ func _update_hud_waypoints() -> void:
 			if not _done_sera_sunset_steps and sera:
 				wps.append({"label": "SERA (SUNSET STEPS)", "pos": sera.global_position + Vector3(0, 2.1, 0), "color": gold})
 			wps.append({"label": "WATCH-BEACON", "pos": Vector3(22.2, 2.5, -1.2), "color": Color(1.0, 0.65, 0.30)})
+		ProloguePhase.ECLIPSE_CINEMATIC:
+			pass
 	hud.set_objective_waypoints(wps)
 
 
 # =========================================================================
-# FOUNDATION HELPERS (Quest, Floor PBR, 3D Planet Orun, Sparring Ring, Ambient Audio)
+# FOUNDATION HELPERS
 # =========================================================================
 
 func _register_act0_quest() -> void:
@@ -1206,17 +1370,17 @@ func _style_limestone_floor() -> void:
 	if floor_mesh == null:
 		return
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.82, 0.75, 0.63)
+	mat.albedo_color = Color(0.84, 0.77, 0.65)
 	mat.roughness = 0.85
-	if ResourceLoader.exists(TEX_COBBLE_DIFF):
-		mat.albedo_texture = load(TEX_COBBLE_DIFF)
-	if ResourceLoader.exists(TEX_COBBLE_NOR):
+	if ResourceLoader.exists(TEX_PAVE_DIFF):
+		mat.albedo_texture = load(TEX_PAVE_DIFF)
+	if ResourceLoader.exists(TEX_PAVE_NOR):
 		mat.normal_enabled = true
-		mat.normal_texture = load(TEX_COBBLE_NOR)
-		mat.normal_scale = 1.65
-	if ResourceLoader.exists(TEX_COBBLE_ROUGH):
-		mat.roughness_texture = load(TEX_COBBLE_ROUGH)
-	mat.uv1_scale = Vector3(0.18, 0.18, 0.18)
+		mat.normal_texture = load(TEX_PAVE_NOR)
+		mat.normal_scale = 1.5
+	if ResourceLoader.exists(TEX_PAVE_ROUGH):
+		mat.roughness_texture = load(TEX_PAVE_ROUGH)
+	mat.uv1_scale = Vector3(0.20, 0.20, 0.20)
 	mat.uv1_triplanar = true
 	floor_mesh.material_override = mat
 
@@ -1322,26 +1486,21 @@ func _set_ring_barrier_enabled(enabled: bool) -> void:
 			player.global_position = Vector3(RING_CENTER.x + clamped.x, player.global_position.y, RING_CENTER.z + clamped.z)
 
 
-func _start_ambient_layers() -> void:
-	_ambient_courtyard = _create_looping_ambient("ValenSunlitAmbient", AUDIO_ACT0_AMBIENT, -17.0)
-	_ambient_quarter = _create_looping_ambient("ValenQuarterAmbient", AUDIO_QUARTER_AMBIENT, -30.0)
-
-
-func _create_looping_ambient(node_name: String, path: String, vol_db: float) -> AudioStreamPlayer:
-	if not ResourceLoader.exists(path):
-		return null
-	var stream := load(path) as AudioStream
+func _start_og_sunlit_ambient() -> void:
+	if not ResourceLoader.exists(AUDIO_ACT0_AMBIENT):
+		return
+	var stream := load(AUDIO_ACT0_AMBIENT) as AudioStream
 	if stream == null:
-		return null
+		return
 	if stream is AudioStreamWAV:
 		var wav := stream as AudioStreamWAV
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		wav.loop_begin = 0
 		wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
 	var ap := AudioStreamPlayer.new()
-	ap.name = node_name
+	ap.name = "ValenSunlitAmbient"
 	ap.stream = stream
-	ap.volume_db = vol_db
+	ap.volume_db = -17.5
 	add_child(ap)
 	ap.play()
-	return ap
+	_ambient_player = ap

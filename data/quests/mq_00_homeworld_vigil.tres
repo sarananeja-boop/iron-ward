@@ -16,8 +16,8 @@ is_optional = false
 script = ExtResource("2_obj")
 objective_id = &"obj_act0_chime"
 description = "Ring the Quarter Memorial Chime Shrine"
-type = 1
-target_id = &"beacon_entity_01"
+type = 5
+target_id = &"flag_act0_chime_rung"
 required_count = 1
 is_optional = false
 

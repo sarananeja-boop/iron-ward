@@ -449,7 +449,7 @@ func build_valen_world(root: Node3D) -> Dictionary:
 		"villager_npcs": [],
 		"lantern_lights": [],
 		"chime_pos": Vector3(-37.5, QUARTER_Y, -1.5),
-		"sunset_steps_pos": Vector3(-44.8, QUARTER_Y + 0.50, -9.8),
+		"sunset_steps_pos": Vector3(-44.8, QUARTER_Y, -9.8),
 		"bram_rack_pos": Vector3(-9.2, 0.0, 2.0),
 		"dock_crate_pos": Vector3(19.6, 0.0, -7.8),
 	}
@@ -680,11 +680,18 @@ func build_valen_world(root: Node3D) -> Dictionary:
 		var sy := lerpf(0.0, QUARTER_Y, frac) - 0.22
 		stairs.add_child(box_mesh(Vector3(0.62, 0.42, 4.9), Vector3(sx, sy, 3.5), ashlar))
 
-	# Clean stepped flanking stone balustrades OUTSIDE the 4.8m stair lane (Z=0.82 & Z=6.18)
-	add_static_box(stairs, Vector3(9.4, 1.35, 0.72), Vector3(-20.8, -1.45, 0.80), trim_stone, Vector3(0, 0, pitch_deg))
-	add_static_box(stairs, Vector3(9.4, 1.35, 0.72), Vector3(-20.8, -1.45, 6.20), trim_stone, Vector3(0, 0, pitch_deg))
-	# Deep solid cliff masonry support under the entire stair span (down to Y=-16)
-	stairs.add_child(box_mesh(Vector3(9.6, 15.0, 6.2), Vector3(-20.8, -9.6, 3.5), ashlar))
+	# Clean stepped flanking stone balustrades OUTSIDE the 4.8m stair lane (Z=0.80 & Z=6.20)
+	add_static_box(stairs, Vector3(9.2, 1.35, 0.72), Vector3(-21.0, -1.55, 0.78), trim_stone, Vector3(0, 0, pitch_deg))
+	add_static_box(stairs, Vector3(9.2, 1.35, 0.72), Vector3(-21.0, -1.55, 6.22), trim_stone, Vector3(0, 0, pitch_deg))
+	# Deep solid cliff masonry support STRICTLY BELOW Y = -4.35 (never clips through the lower stairs!)
+	stairs.add_child(box_mesh(Vector3(9.8, 14.0, 6.2), Vector3(-21.0, -11.45, 3.5), ashlar))
+	# Angled masonry soffit tucked tightly underneath the stair ramp so there is zero underside gap AND zero protrusion above treads
+	var soffit_center := Vector3(
+		-21.0 + 0.95 * sin(pitch_rad),
+		-2.10 - 0.95 * cos(pitch_rad),
+		3.5
+	)
+	stairs.add_child(box_mesh(Vector3(ramp_len - 0.2, 1.35, 5.2), soffit_center, ashlar, Vector3(0.0, 0.0, pitch_deg)))
 
 	# =====================================================================
 	# ZONE C — ASSASSIN'S CREED 1 DAMASCUS-STYLE POOR QUARTER, BAZAAR & OVERLOOK
@@ -812,19 +819,21 @@ func build_valen_world(root: Node3D) -> Dictionary:
 
 	# =====================================================================
 	# PROMINENT WEST VIADUCT OVERLOOK & SUNSET STONE STEPS (Directly visible from main lane!)
+	# Bench top is exact Y = QUARTER_Y + 0.44 (-3.76) so seated hips rest SOLIDLY on stone while boots rest on cobbles!
 	# =====================================================================
 	var overlook := Node3D.new()
 	overlook.name = "WestViaductOverlookSteps"
 	overlook.position = Vector3(-44.8, QUARTER_Y, -9.8)
 	zone_c.add_child(overlook)
-	# Wide scenic carved stone sitting steps facing North (-Z) toward the Viaduct, Citadel & Orun!
-	overlook.add_child(box_mesh(Vector3(6.8, 0.42, 1.65), Vector3(0.0, 0.21, 0.45), ashlar))
-	overlook.add_child(box_mesh(Vector3(6.2, 0.42, 1.05), Vector3(0.0, 0.62, 0.85), trim_stone))
-	overlook.add_child(box_mesh(Vector3(2.6, 0.06, 0.76), Vector3(0.0, 0.45, 0.05), cloth_indigo))
-	# Framed stone archway pergola over the Overlook Steps so you spot Sera's lookout from across the entire plaza!
-	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(-3.2, 1.8, 0.7), ashlar))
-	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(3.2, 1.8, 0.7), ashlar))
-	overlook.add_child(box_mesh(Vector3(7.1, 0.24, 0.65), Vector3(0.0, 3.65, 0.7), wood))
+	# Wide solid seated stone bench (local Z = -0.35 .. +0.75, top = +0.44m) + back step riser (local Z = +0.75 .. +1.45)
+	add_static_box(overlook, Vector3(6.6, 0.44, 1.15), Vector3(0.0, 0.22, 0.20), ashlar)
+	overlook.add_child(box_mesh(Vector3(6.8, 0.06, 1.22), Vector3(0.0, 0.45, 0.20), trim_stone))
+	add_static_box(overlook, Vector3(6.4, 0.40, 0.80), Vector3(0.0, 0.64, 1.05), trim_stone)
+	overlook.add_child(box_mesh(Vector3(2.8, 0.03, 0.85), Vector3(0.0, 0.49, 0.15), cloth_indigo))
+	# Framed stone archway pergola over the Overlook Steps
+	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(-3.2, 1.8, 0.9), ashlar))
+	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(3.2, 1.8, 0.9), ashlar))
+	overlook.add_child(box_mesh(Vector3(7.1, 0.24, 0.65), Vector3(0.0, 3.65, 0.9), wood))
 	refs["lantern_lights"].append(add_ac1_lantern(overlook, Vector3(-3.5, 0.0, -0.4), 1.7, 8.5))
 	refs["lantern_lights"].append(add_ac1_lantern(overlook, Vector3(3.5, 0.0, -0.4), 1.5, 8.0))
 

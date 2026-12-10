@@ -152,6 +152,11 @@ func set_prompt_text(txt: String) -> void:
 		prompt_label.text = txt
 
 
+func stop_voice() -> void:
+	if _vo_player != null and _vo_player.playing:
+		_vo_player.stop()
+
+
 func speak_line(text: String, duration: float, vo_path: String = "") -> float:
 	var eff_dur := duration
 	if vo_path != "" and ResourceLoader.exists(vo_path) and _vo_player != null:
@@ -937,12 +942,13 @@ func _complete_sparring() -> void:
 	_knockback_vel = Vector3.ZERO
 	trial_ui_updated.emit("", "", "", false)
 	visuals.play_anim("mixamo/Orrik_Master_Idle", 0.15, 0.92, true)
-	# Exact verbatim match to assets/audio/dialogue/orrik_spar_complete.wav!
-	speak_line(
-		"Enough. Your hands remember, even if your head still doubts. Your father wrapped Vanguard in oil-cloth before Sable. Light the parapet watch-beacon before dusk.",
-		9.0,
-		VO_SPAR_COMPLETE
-	)
+	# When Act0Controller orchestrates the Golden Dusk handover, it speaks Vanguard + Beacon cleanly without overlap!
+	if not defer_interact_to_controller:
+		speak_line(
+			"Enough. Your hands remember, even if your head still doubts. Your father wrapped Vanguard in oil-cloth before Sable. Light the parapet watch-beacon before dusk.",
+			9.0,
+			VO_SPAR_COMPLETE
+		)
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if nm:
 		nm.set_flag(&"flag_vane_stance_learned", true)
