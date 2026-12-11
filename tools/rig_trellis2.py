@@ -855,6 +855,28 @@ def rig_trellis2_onto_donor(donor_glb, target_glb, out_glb, rot_x_deg=0.0, rot_y
         dense_w[shin_lock, pelvis_ji] = 0.0
         dense_w[shin_lock] /= np.maximum(dense_w[shin_lock].sum(axis=1, keepdims=True), 1e-6)
 
+    # RIGID HUMAN SKULL LOCK: Prevent shoulders/clavicles from EVER pulling chin/jaw/mouth sideways!
+    head_ji = joint_names.index("Head") if "Head" in joint_names else -1
+    neck_ji = joint_names.index("neck_01") if "neck_01" in joint_names else -1
+    spine3_ji = joint_names.index("spine_03") if "spine_03" in joint_names else -1
+    if head_ji >= 0:
+        skull_lock = (u_reg == 0) & ((uy >= 1.56) | ((uy >= 1.50) & (np.abs(ux) < 0.115)))
+        if skull_lock.any():
+            dense_w[skull_lock] = 0.0
+            dense_w[skull_lock, head_ji] = 1.0
+        # Smooth clean neck transition (throat cylinder ONLY, zero clavicle pull!)
+        if neck_ji >= 0:
+            neck_zone = (u_reg == 0) & (uy >= 1.44) & (uy < 1.50) & (np.abs(ux) < 0.095)
+            if neck_zone.any():
+                t_nk = np.clip((uy[neck_zone] - 1.44) / 0.06, 0.0, 1.0)
+                dense_w[neck_zone] = 0.0
+                dense_w[neck_zone, head_ji] = t_nk * 0.75
+                dense_w[neck_zone, neck_ji] = (1.0 - t_nk * 0.75) * 0.85
+                if spine3_ji >= 0:
+                    dense_w[neck_zone, spine3_ji] = (1.0 - t_nk * 0.75) * 0.15
+                dense_w[neck_zone] /= np.maximum(dense_w[neck_zone].sum(axis=1, keepdims=True), 1e-6)
+        print(f"  [SKULL] Rigid Head=1.0 lock on {skull_lock.sum()} skull/face verts (zero clavicle/jaw pull!)")
+
     for reg_id, (y_tip, h_ji) in y_tips.items():
         hm = (u_reg == reg_id) & (uy <= y_tip + 0.085)
         cur = dense_w[hm, h_ji]
