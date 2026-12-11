@@ -520,6 +520,7 @@ def relax_stretched_edges_in_poses(dense_w, u_pos, u_tris, u_reg, dgltf, dbin, j
     ibms = np.stack([np.linalg.inv(world_apose[j_node]) for j_node in joints], axis=0)
     pose_skin_mats = []
     for label, aname, fidx in [
+        ("Idle_Loop", "Idle_Loop", 0),
         ("Sword_Idle", "Sword_Idle", 0),
         ("Jog_Fwd_Loop", "Jog_Fwd_Loop", 4),
         ("Sword_Regular_A", "Sword_Regular_A", 8),
@@ -559,11 +560,11 @@ def relax_stretched_edges_in_poses(dense_w, u_pos, u_tris, u_reg, dgltf, dbin, j
     ratios, stats = eval_stretch(W)
     print(f"  [POSE-SIM BEFORE] {stats}")
 
-    for it in range(14):
-        # Relax stretched edges across ALL connected seams (except boots/shins below 0.55m) so armpit-cloak
-        # bridges feather smoothly without hard spikes!
-        allow = (u_reg[e_u] == u_reg[e_v]) | ((u_pos[e_u, 1] > 1.28) & (u_pos[e_v, 1] > 1.28))
-        bad = (ratios > 1.80) & allow
+    for it in range(18):
+        # Relax stretched edges across ALL connected seams above waist (Y > 1.05m) so shawl/cape-to-arm
+        # bridges feather smoothly without EVER tearing open in Idle_Loop or combat!
+        allow = (u_reg[e_u] == u_reg[e_v]) | ((u_pos[e_u, 1] > 1.05) & (u_pos[e_v, 1] > 1.05))
+        bad = (ratios > 1.48) & allow
         if not bad.any():
             break
         bu = e_u[bad]
