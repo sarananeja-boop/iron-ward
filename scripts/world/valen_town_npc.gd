@@ -259,7 +259,10 @@ func _apply_role_idle() -> void:
 		Role.RAIL_WATCH:
 			rig.play_anim("ual2/Idle_Rail_Loop", 0.18, 0.90)
 		_:
-			rig.play_anim("ual2/Idle_FoldArms_Loop", 0.18, 0.92)
+			if npc_id == &"npc_sera":
+				rig.play_anim("Idle_Loop", 0.18, 0.92)
+			else:
+				rig.play_anim("ual2/Idle_FoldArms_Loop", 0.18, 0.92)
 
 
 func _physics_process(delta: float) -> void:

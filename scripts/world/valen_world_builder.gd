@@ -586,29 +586,66 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	spawn_gltf(PH_BARREL, zone_b, Vector3(18.2, 0.08, -8.6), Vector3(0, 14, 0), Vector3.ONE * 1.05)
 
 	# Moored "The Ashen Reed" Aether-Galleon floating over the gorge!
+	# Positioned at a sweeping 3/4 broadside hero angle so from the Sky-Dock you see the scroll figurehead,
+	# glowing faceted First Marrow crystal inside the hollow iron ribcage, cannons, rigging & stern cabin!
 	var ship_pivot := Node3D.new()
 	ship_pivot.name = "TheAshenReedGalleon"
-	ship_pivot.position = Vector3(34.5, 1.65, -5.8)
-	ship_pivot.rotation_degrees = Vector3(0.0, -52.0, 0.0)
+	ship_pivot.position = Vector3(35.8, 2.25, -6.2)
+	ship_pivot.rotation_degrees = Vector3(0.0, -18.0, 0.0)
 	zone_b.add_child(ship_pivot)
-	if spawn_gltf(GLB_ASHEN_REED, ship_pivot, Vector3.ZERO) == null:
+	var ship_inst := spawn_gltf(GLB_ASHEN_REED, ship_pivot, Vector3.ZERO)
+	if ship_inst == null:
 		_build_sculpted_aether_galleon(ship_pivot)
+	else:
+		_boost_ship_emissives(ship_inst)
 	var core_light := OmniLight3D.new()
-	core_light.position = Vector3(0.0, -2.6, 0.0)
-	core_light.light_color = Color(0.55, 0.84, 1.0)
-	core_light.light_energy = 3.8
-	core_light.omni_range = 16.0
+	core_light.position = Vector3(0.0, -1.9, 0.6)
+	core_light.light_color = Color(0.45, 0.84, 1.0)
+	core_light.light_energy = 5.2
+	core_light.omni_range = 18.0
 	ship_pivot.add_child(core_light)
+	# Subtle pale-blue First Marrow aether motes rising gently from the hollow iron-ribbed keel bay!
+	var aether_motes := GPUParticles3D.new()
+	aether_motes.position = Vector3(0.0, -2.0, 0.6)
+	aether_motes.amount = 38
+	aether_motes.lifetime = 3.2
+	aether_motes.preprocess = 1.5
+	var apm := ParticleProcessMaterial.new()
+	apm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	apm.emission_box_extents = Vector3(1.4, 0.7, 2.8)
+	apm.direction = Vector3(0.0, 1.0, 0.0)
+	apm.spread = 30.0
+	apm.initial_velocity_min = 0.25
+	apm.initial_velocity_max = 0.75
+	apm.gravity = Vector3(0.0, 0.12, 0.0)
+	apm.scale_min = 0.04
+	apm.scale_max = 0.11
+	apm.color = Color(0.55, 0.90, 1.0, 0.65)
+	aether_motes.process_material = apm
+	var aqm := QuadMesh.new()
+	aqm.size = Vector2(0.14, 0.14)
+	var amat := StandardMaterial3D.new()
+	amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	amat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	amat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	amat.albedo_color = Color(0.62, 0.92, 1.0, 0.78)
+	aqm.material = amat
+	aether_motes.draw_pass_1 = aqm
+	ship_pivot.add_child(aether_motes)
+
 	var cabin_light := OmniLight3D.new()
-	cabin_light.position = Vector3(0.0, 1.4, 7.5)
-	cabin_light.light_color = Color(1.0, 0.68, 0.28)
-	cabin_light.light_energy = 2.2
-	cabin_light.omni_range = 12.0
+	cabin_light.position = Vector3(0.0, 3.2, 8.8)
+	cabin_light.light_color = Color(1.0, 0.66, 0.24)
+	cabin_light.light_energy = 2.8
+	cabin_light.omni_range = 14.0
 	ship_pivot.add_child(cabin_light)
 	refs["ashen_reed"] = ship_pivot
+	refs["ashen_reed_base_y"] = 2.25
 
-	build_catenary_chain(zone_b, Vector3(24.1, 0.65, -8.2), Vector3(31.2, 0.5, -10.8), 2.1, 16)
-	build_catenary_chain(zone_b, Vector3(24.1, 0.65, -1.6), Vector3(31.8, 0.4, -1.2), 2.0, 16)
+	# Taut catenary iron mooring chains anchored mathematically to the exact port bow & port quarter cleats of The Ashen Reed!
+	build_catenary_chain(zone_b, Vector3(24.1, 0.75, -8.2), Vector3(34.77, 3.60, -11.27), 1.65, 18)
+	build_catenary_chain(zone_b, Vector3(24.1, 0.75, -1.6), Vector3(32.08, 3.80, -2.99), 1.45, 18)
 
 	# Parapet Sunset Watch-Beacon Brazier
 	var watch := Node3D.new()
@@ -817,11 +854,16 @@ func build_valen_world(root: Node3D) -> Dictionary:
 		zone_c.add_child(wm_node)
 		# Deep solid masonry base drum locking the windmill into the cliff bedrock
 		wm_node.add_child(cyl_mesh(2.75, 3.2, 6.0, Vector3(0, -3.0, 0), ashlar, Vector3.ZERO, 12))
-		if spawn_gltf(GLB_WINDMILL, wm_node, Vector3.ZERO) == null:
+		var wm_inst := spawn_gltf(GLB_WINDMILL, wm_node, Vector3.ZERO)
+		if wm_inst == null:
 			var blades := _build_sculpted_windmill(wm_node)
 			refs["windmills"].append(blades)
 		else:
-			refs["windmills"].append(wm_node)
+			var rotor := wm_inst.find_child("WindmillRotor", true, false)
+			if rotor != null:
+				refs["windmills"].append(rotor)
+			else:
+				refs["windmills"].append(wm_node)
 
 	# =====================================================================
 	# PROMINENT WEST VIADUCT OVERLOOK & SUNSET STONE STEPS (Directly visible from main lane!)
@@ -907,8 +949,11 @@ func build_valen_world(root: Node3D) -> Dictionary:
 		spivot.scale = Vector3.ONE * ss[1]
 		spivot.rotation_degrees.y = 90.0 if ss[2] > 0.0 else -90.0
 		vista.add_child(spivot)
-		if spawn_gltf(GLB_ASHEN_REED, spivot, Vector3.ZERO) == null:
+		var dg_inst := spawn_gltf(GLB_ASHEN_REED, spivot, Vector3.ZERO)
+		if dg_inst == null:
 			_build_sculpted_aether_galleon(spivot)
+		else:
+			_boost_ship_emissives(dg_inst)
 		refs["distant_galleons"].append({"node": spivot, "speed": ss[2], "base_y": ss[0].y})
 
 	# Colossal Pale Tithe Bone-Cathedral Dreadnought (Hidden until Watch-Beacon Eclipse Omen!)
@@ -918,8 +963,11 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	dread.rotation_degrees = Vector3(8.0, -32.0, -4.0)
 	dread.visible = false
 	vista.add_child(dread)
-	if spawn_gltf(GLB_DREADNOUGHT, dread, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 1.45) == null:
+	var dread_inst := spawn_gltf(GLB_DREADNOUGHT, dread, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 1.45)
+	if dread_inst == null:
 		_build_sculpted_dreadnought(dread)
+	else:
+		_boost_ship_emissives(dread_inst)
 	var dread_core := OmniLight3D.new()
 	dread_core.light_color = Color(0.45, 0.78, 1.0)
 	dread_core.light_energy = 12.0
@@ -944,11 +992,11 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	)
 	refs["harl_npc"] = harl
 
-	# 2. Sera — Proudly standing at the West Viaduct Overlook Steps (immediately visible down the lane!)
+	# 2. Sera — Proudly standing at the West Viaduct Overlook Steps (real 95K-tri 2K PBR rigged character!)
 	var sera := _spawn_npc(
 		npcs_root, &"npc_sera", "SERA", ValenTownNPC.Role.IDLE_WATCH,
 		CHAR_SERA, Vector3(-44.8, QUARTER_Y, -11.4), 25.0,
-		Color(0.96, 0.96, 1.02), 0.94, true, "[E] Talk to Sera"
+		Color(1.0, 1.0, 1.0), 0.94, true, "[E] Talk to Sera"
 	)
 	refs["sera_npc"] = sera
 
@@ -1380,6 +1428,27 @@ func _build_hero_statue_monument(parent: Node3D, pos: Vector3, refs: Dictionary)
 
 		# Cast EVERY mesh surface (body, armor, cloak, greatsword) in rich weathered patinated bronze!
 		_apply_material_recursive(statue_vis, bronze)
+
+
+func _boost_ship_emissives(node: Node) -> void:
+	## Elevate emissive intensity on First Marrow crystal core and warm candlelit cabin glass for crisp AgX bloom!
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for s in range(mi.mesh.get_surface_count()):
+				var mat := mi.get_active_material(s)
+				if mat is StandardMaterial3D:
+					var sm := mat as StandardMaterial3D
+					if sm.resource_name == "FirstMarrowCore":
+						var dup := sm.duplicate() as StandardMaterial3D
+						dup.emission_energy_multiplier = 2.6
+						mi.set_surface_override_material(s, dup)
+					elif sm.resource_name == "WarmCabinGlass" or sm.resource_name == "WarmLanternGlass":
+						var dup := sm.duplicate() as StandardMaterial3D
+						dup.emission_energy_multiplier = 2.1
+						mi.set_surface_override_material(s, dup)
+	for child in node.get_children():
+		_boost_ship_emissives(child)
 
 
 func _apply_material_recursive(node: Node, mat: Material) -> void:

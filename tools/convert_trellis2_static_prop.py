@@ -47,7 +47,46 @@ def _synthesize_normal_png(base_im, strength=1.15):
     return buf.getvalue()
 
 
-def convert_static_prop(in_glb, out_glb, target_height=0.0, target_max_dim=0.0, rotate_y_deg=0.0, center_y=False):
+def _synthesize_emissive_png(base_im, mode="none"):
+    """Synthesize a clean emissive PNG texture for First Marrow crystals and warm cabin lanterns."""
+    if mode == "none":
+        return None
+    arr = np.asarray(base_im.convert("RGB"), dtype=np.float32) / 255.0
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    em = np.zeros_like(arr)
+
+    if mode in ("galleon", "dreadnought"):
+        # Pale-blue / cyan First Marrow crystal core glow (strong blue/cyan over red, bright)
+        cyan_dom = np.clip((b - r) * 1.4 + (g - r) * 0.65, 0.0, 1.0)
+        bright_core = np.clip((np.maximum(b, g) - 0.50) * 2.5, 0.0, 1.0)
+        # Also catch very bright icy-white core center surrounded by blue
+        ice_center = np.clip((b - 0.72) * 3.5, 0.0, 1.0) * np.clip((b - r + 0.06) * 6.0, 0.0, 1.0)
+        blue_mask = np.clip(cyan_dom * bright_core * 1.8 + ice_center * 1.3, 0.0, 1.0)
+        blue_mask = gaussian_filter(blue_mask, sigma=1.2)
+        em[..., 0] += blue_mask * 0.45
+        em[..., 1] += blue_mask * 0.85
+        em[..., 2] += blue_mask * 1.00
+
+    if mode in ("galleon", "warm_windows"):
+        # Warm glowing amber cabin windows & brass lanterns (high R, warm G, low B, saturated)
+        warm_dom = np.clip((r - b - 0.24) * 3.0, 0.0, 1.0) * np.clip((g - b - 0.08) * 3.0, 0.0, 1.0)
+        warm_bright = np.clip((r - 0.68) * 3.5, 0.0, 1.0) * np.clip((g - 0.45) * 3.0, 0.0, 1.0)
+        warm_mask = np.clip(warm_dom * warm_bright * 2.2, 0.0, 1.0)
+        warm_mask = gaussian_filter(warm_mask, sigma=1.0)
+        em[..., 0] += warm_mask * 1.00
+        em[..., 1] += warm_mask * 0.64
+        em[..., 2] += warm_mask * 0.22
+
+    em = np.clip(em, 0.0, 1.0)
+    if float(em.max()) < 0.05:
+        return None
+    rgb_u8 = (em * 255.0).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(rgb_u8, mode="RGB").save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def convert_static_prop(in_glb, out_glb, target_height=0.0, target_max_dim=0.0, rotate_y_deg=0.0, center_y=False, emissive_mode="none", normal_strength=1.15):
     pos, nor, uv, idx, pbr_maps = rt.extract_target_glb(in_glb)
 
     # Optional Y rotation
@@ -162,8 +201,15 @@ def convert_static_prop(in_glb, out_glb, target_height=0.0, target_max_dim=0.0, 
         nor_png, _ = _to_png_bytes(pbr_maps["nor_tex"][0], force_rgb=True)
         mat["normalTexture"] = {"index": add_image_tex(nor_png), "scale": 1.0}
     elif base_im is not None:
-        nor_png = _synthesize_normal_png(base_im, strength=1.1)
-        mat["normalTexture"] = {"index": add_image_tex(nor_png), "scale": 0.85}
+        nor_png = _synthesize_normal_png(base_im, strength=normal_strength)
+        mat["normalTexture"] = {"index": add_image_tex(nor_png), "scale": 0.90}
+
+    if base_im is not None and emissive_mode != "none":
+        em_png = _synthesize_emissive_png(base_im, mode=emissive_mode)
+        if em_png is not None:
+            mat["emissiveTexture"] = {"index": add_image_tex(em_png)}
+            mat["emissiveFactor"] = [1.0, 1.0, 1.0]
+            print(f"  [EMISSIVE] Synthesized emissive map (mode={emissive_mode})")
 
     bin_bytes = b"".join(bin_chunks)
     gltf = {
@@ -209,5 +255,16 @@ if __name__ == "__main__":
     ap.add_argument("--max-dim", type=float, default=0.0)
     ap.add_argument("--rotate-y", type=float, default=0.0)
     ap.add_argument("--center-y", action="store_true")
+    ap.add_argument("--emissive-mode", type=str, default="none", choices=["none", "galleon", "dreadnought", "warm_windows"])
+    ap.add_argument("--normal-strength", type=float, default=1.15)
     args = ap.parse_args()
-    convert_static_prop(args.in_glb, args.out_glb, args.height, args.max_dim, args.rotate_y, args.center_y)
+    convert_static_prop(
+        args.in_glb,
+        args.out_glb,
+        args.height,
+        args.max_dim,
+        args.rotate_y,
+        args.center_y,
+        emissive_mode=args.emissive_mode,
+        normal_strength=args.normal_strength,
+    )
