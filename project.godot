@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Cosmic Hybrid RPG"
+config/name="Iron Ward"
 config/description="3D dark sci-fi cosmic-horror action RPG vertical slice."
 run/main_scene="res://scenes/planets/planet_01/arena_greybox.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")

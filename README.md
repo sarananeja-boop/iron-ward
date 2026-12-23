@@ -1,4 +1,4 @@
-# Cosmic Hybrid RPG
+# Iron Ward
 
 A 3D dark sci-fi **Age-of-Sail Cosmic Highlands** action RPG built in **Godot 4.7.2** (GDScript, Jolt Physics, Forward+).
 
@@ -57,7 +57,7 @@ Inspired by *Sekiro*, *Bloodborne*, *Dark Souls*, and *Berserk*, the game pairs 
 ## Project Structure
 
 ```text
-cosmic-hybrid-rpg/
+iron-ward/
 ├── project.godot               # Godot 4.7.2 project config (Forward+, Jolt Physics)
 ├── PILLARS.md                  # Locked design pillars & vertical slice contract
 ├── COMBAT_SPEC.md              # Milestone 1 combat spec & tickets
@@ -93,8 +93,8 @@ cosmic-hybrid-rpg/
 ### Running the Project
 1. Clone the repository:
    ```bash
-   git clone https://github.com/sarananeja-boop/cosmic-hybrid-rpg.git
-   cd cosmic-hybrid-rpg
+   git clone https://github.com/sarananeja-boop/iron-ward.git
+   cd iron-ward
    ```
 2. Open **Godot 4.7.2**, click **Import**, and select `project.godot`.
 3. Wait for Godot to finish its initial `.godot/` asset import pass.
