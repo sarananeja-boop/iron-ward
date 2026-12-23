@@ -1,17 +1,46 @@
 # Godot 4+ specific ignores
 .godot/
-
-# Godot-specific ignores
+.mono/
 *.translation
-
-# Imported textures and samples
 *.import
+export_presets.cfg
+override.cfg
 
-# macOS
+# Local plugin/editor update caches
+addons/.godot_ai_update/
+
+# Secrets, environment files & signing keys (never commit!)
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+credentials.json
+service-account*.json
+
+# Python & tooling caches
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.tmp/
+
+# OS & editor junk
 .DS_Store
+Thumbs.db
 
-# Temporary recordings & raw asset intake
+# Large source files, backups, recordings & raw intake (>100 MB or scratch)
 Screen Recording*.mov
+Iron_Ward_Teaser_Trailer_1080p.mp4
 incoming_batch*/
+incoming_cutscene_eclipse/
 DROP_HERE/
 assets/audio/music/*_source.mp4
+assets/characters/raw/backup_before_mpfb/
+tools/blend_sources/
+*.blend1
+tools/preview_*_mpfb.png

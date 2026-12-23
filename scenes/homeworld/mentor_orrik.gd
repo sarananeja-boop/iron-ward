@@ -33,8 +33,8 @@ const NATIVE_WALK_1H := 1.48
 const NATIVE_RUN_1H := 3.95
 const NATIVE_STRAFE_1H := 2.35
 
-# Chalk sparring ring geometry (matches Act0Courtyard inlay ring at (0.5, 0, -0.5), R=5.4m)
-const RING_CENTER := Vector3(0.5, 0.0, -0.5)
+# Chalk sparring ring geometry (overridable via ring_center export for seamless Valen Courtyard arena!)
+@export var ring_center: Vector3 = Vector3(0.5, 0.0, -0.5)
 const RING_SOFT_RADIUS := 4.35
 const RING_HARD_RADIUS := 4.85
 
@@ -352,7 +352,7 @@ func _physics_process(delta: float) -> void:
 	var right := Vector3(-dir.z, 0.0, dir.x)
 
 	# Soft ring-edge pull keeps Orrik's footwork gracefully inside the chalk ring!
-	var from_ring := global_position - RING_CENTER
+	var from_ring := global_position - ring_center
 	from_ring.y = 0.0
 	var ring_dist := from_ring.length()
 	var inward_pull := Vector3.ZERO
@@ -489,12 +489,12 @@ func _physics_process(delta: float) -> void:
 func _clamp_inside_ring() -> void:
 	if not _spar_active or _spar_done:
 		return
-	var offset := global_position - RING_CENTER
+	var offset := global_position - ring_center
 	offset.y = 0.0
 	if offset.length() > RING_HARD_RADIUS:
 		var clamped := offset.normalized() * RING_HARD_RADIUS
-		global_position.x = RING_CENTER.x + clamped.x
-		global_position.z = RING_CENTER.z + clamped.z
+		global_position.x = ring_center.x + clamped.x
+		global_position.z = ring_center.z + clamped.z
 
 
 func _update_locomotion_anim(horiz_vel: Vector3, delta: float, is_braced: bool) -> void:

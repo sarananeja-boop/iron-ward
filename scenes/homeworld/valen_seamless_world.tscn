@@ -1,0 +1,76 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/homeworld/valen_seamless_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/homeworld/mentor_orrik.tscn" id="3_orrik"]
+[ext_resource type="PackedScene" path="res://ui/combat_hud.tscn" id="4_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_valen"]
+sky_top_color = Color(0.32, 0.50, 0.72, 1.0)
+sky_horizon_color = Color(0.88, 0.81, 0.69, 1.0)
+sky_curve = 0.23
+ground_bottom_color = Color(0.46, 0.35, 0.24, 1.0)
+ground_horizon_color = Color(0.85, 0.77, 0.65, 1.0)
+ground_curve = 0.17
+sun_angle_max = 19.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_valen"]
+sky_material = SubResource("ProceduralSkyMaterial_valen")
+
+[sub_resource type="Environment" id="Environment_valen"]
+background_mode = 2
+sky = SubResource("Sky_valen")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.70
+ambient_light_energy = 0.26
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.06
+tonemap_white = 6.5
+ssao_enabled = true
+ssao_radius = 1.35
+ssao_intensity = 1.65
+ssao_power = 1.35
+ssil_enabled = false
+glow_enabled = true
+glow_intensity = 0.45
+glow_strength = 0.78
+glow_bloom = 0.16
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.847, 0.776, 0.655, 1.0)
+fog_light_energy = 1.0
+fog_sun_scatter = 0.44
+fog_density = 0.00185
+fog_aerial_perspective = 0.66
+fog_sky_affect = 0.38
+volumetric_fog_enabled = false
+
+[node name="ValenSeamlessWorld" type="Node3D"]
+script = ExtResource("1_ctrl")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_valen")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.559193, -0.482091, 0.674619, 0.0, 0.814116, 0.580703, -0.829038, 0.324725, -0.455248, 0, 48, 0)
+light_color = Color(1.0, 0.87, 0.65, 1.0)
+light_energy = 3.18
+light_indirect_energy = 1.25
+light_volumetric_fog_energy = 1.15
+shadow_enabled = true
+shadow_bias = 0.02
+shadow_normal_bias = 0.85
+directional_shadow_mode = 1
+directional_shadow_max_distance = 105.0
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.25, 42.5)
+
+[node name="MentorOrrik" parent="." instance=ExtResource("3_orrik")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.25, 32.8)
+ring_center = Vector3(0, 4.2, 35.5)
+
+[node name="CombatHUD" parent="." instance=ExtResource("4_hud")]

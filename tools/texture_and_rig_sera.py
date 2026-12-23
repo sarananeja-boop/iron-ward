@@ -22,9 +22,9 @@ import fast_simplification
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, sobel
 
-REPO = "/Users/SMILE/cosmic-hybrid-rpg"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_SHAPE = os.path.join(REPO, "assets/characters/raw/sera_hy3d2_shape.glb")
-PHOTO_PATH = "/Users/SMILE/.gemini/antigravity/brain/7b419800-3499-4adf-84ce-cc0f32955c57/scratch/t2_inputs/sera_clean_v2.png"
+PHOTO_PATH = os.environ.get("SERA_PHOTO_PATH", os.path.join(REPO, ".tmp/sera_clean_v2.png"))
 TEX_GLB = os.path.join(REPO, "assets/characters/raw/sera_hy3d2_textured.glb")
 FINAL_RIGGED = os.path.join(REPO, "assets/characters/sera_t2_rigged.glb")
 DONOR_GLB = os.path.join(REPO, "assets/characters/human_male.glb")
@@ -67,32 +67,32 @@ def segment_foreground(arr: np.ndarray) -> np.ndarray:
 
 
 def optimize_projection(pos: np.ndarray, fg: np.ndarray):
-    """Exact anatomical landmark lock: crowns, boot soles, and 3D nose tip -> photo nose center!"""
+    """Exact anatomical landmark lock: forehead/eye symmetry center -> 3D nose tip, crown -> boot soles!"""
     H, W = fg.shape
     ys, xs = np.where(fg)
     iy0, iy1 = int(ys.min()), int(ys.max())
     mn, mx = pos.min(axis=0), pos.max(axis=0)
     mh = float(mx[1] - mn[1])
 
-    # Photo head horizontal center (top 11% of FG)
-    head_fg = fg[iy0 : iy0 + int(0.11 * (iy1 - iy0)), :]
-    _, hxs = np.where(head_fg)
-    photo_head_cx = float(np.median(hxs))
+    # Use ONLY forehead-to-eye band (top 2.5%..7.5% of FG, ABOVE the asymmetric braid!) for exact nose X symmetry!
+    forehead_fg = fg[iy0 + int(0.025 * (iy1 - iy0)) : iy0 + int(0.075 * (iy1 - iy0)), :]
+    _, hxs = np.where(forehead_fg)
+    photo_head_cx = 0.5 * (float(np.percentile(hxs, 4)) + float(np.percentile(hxs, 96)))
 
     # 3D mesh nose tip (max Z vertex in face band, top 4.5%..9.5% from crown)
     face_v = pos[(pos[:, 1] > mx[1] - 0.095 * mh) & (pos[:, 1] < mx[1] - 0.045 * mh) & (pos[:, 2] > 0.05)]
     nose_pt = face_v[np.argmax(face_v[:, 2])]
 
-    # Exact uniform orthographic height scale + nose-centered X (offset +10px for asymmetric braid) & +8px vertical lock
+    # Exact uniform orthographic height scale + dead-center nose X + +10px onto exact nose tip
     sy = float(iy1 - iy0) / mh
     sx = sy
-    ox = photo_head_cx + 10.0 - float(nose_pt[0]) * sx
-    oy = float(iy1) + float(mn[1]) * sy + 8.0
+    ox = photo_head_cx - float(nose_pt[0]) * sx
+    oy = float(iy1) + float(mn[1]) * sy + 10.0
 
     px = np.clip((pos[:, 0] * sx + ox).astype(np.int32), 0, W - 1)
     py = np.clip((oy - pos[:, 1] * sy).astype(np.int32), 0, H - 1)
     in_rate = fg[py, px].mean()
-    print(f"  [ALIGN] Exact Landmark Lock: nose={nose_pt.round(4)}, sx={sx:.2f}, sy={sy:.2f}, ox={ox:.1f}, oy={oy:.1f}, in_fg={in_rate*100:.2f}%")
+    print(f"  [ALIGN] Exact Landmark Lock: head_cx={photo_head_cx:.1f}, nose={nose_pt.round(4)}, sx={sx:.2f}, sy={sy:.2f}, ox={ox:.1f}, oy={oy:.1f}, in_fg={in_rate*100:.2f}%")
     return sx, sy, ox, oy
 
 
@@ -199,41 +199,41 @@ def build_pbr_maps(atlas_rgb: np.ndarray, y_norm_grid: np.ndarray, x_half_grid: 
     rough = np.full(lum.shape, 0.86, dtype=np.float32)
     metal = np.zeros(lum.shape, dtype=np.float32)
 
-    # 1. Brushed steel asymmetrical left shoulder pauldron (upper right of each half: x_half > 0.54, y_norm in [0.16, 0.34])
-    #    Neutral cool grey metallic pixels!
-    pauldron_zone = (x_half_grid > 0.53) & (x_half_grid < 0.88) & (y_norm_grid > 0.15) & (y_norm_grid < 0.36)
-    steel_px = pauldron_zone & (chroma < 0.10) & (lum > 0.18)
+    # 1. Brushed steel asymmetrical left shoulder pauldron ONLY (tight box so forearms/bracers stay matte leather/skin!)
+    pauldron_zone = (x_half_grid > 0.56) & (x_half_grid < 0.78) & (y_norm_grid > 0.16) & (y_norm_grid < 0.30)
+    steel_px = pauldron_zone & (chroma < 0.09) & (lum > 0.18)
     steel_px = gaussian_filter(steel_px.astype(np.float32), sigma=1.8)
-    metal = np.maximum(metal, steel_px * 0.88)
-    rough = rough * (1.0 - steel_px) + (0.34 + 0.10 * (1.0 - lum)) * steel_px
+    metal = np.maximum(metal, steel_px * 0.85)
+    rough = rough * (1.0 - steel_px) + (0.36 + 0.10 * (1.0 - lum)) * steel_px
 
-    # 2. Warm oiled leather (cuirass, bracers, belt, scabbard, boots: warm brown R > G > B, y_norm > 0.22)
-    leather_px = (y_norm_grid > 0.22) & ((r - b) > 0.06) & (r > g) & (lum < 0.52) & (steel_px < 0.3)
+    # 2. Warm oiled leather (cuirass, bracers, belt, scabbard, boots: natural satin leather, low metallic!)
+    leather_px = (y_norm_grid > 0.22) & ((r - b) > 0.07) & (r > g) & (lum < 0.46) & (steel_px < 0.3)
     leather_px = gaussian_filter(leather_px.astype(np.float32), sigma=1.5)
-    rough = rough * (1.0 - leather_px) + (0.50 + 0.14 * (1.0 - lum)) * leather_px
-    metal = np.maximum(metal, leather_px * 0.06)
+    rough = rough * (1.0 - leather_px) + (0.58 + 0.14 * (1.0 - lum)) * leather_px
+    metal = np.maximum(metal, leather_px * 0.03)
 
-    # 3. Brass/iron rivets & buckles (small bright warm metallic glints on torso/belt)
-    glint_px = (y_norm_grid > 0.23) & (y_norm_grid < 0.56) & (lum > 0.55) & (chroma < 0.22) & (steel_px < 0.3)
-    metal = np.maximum(metal, glint_px.astype(np.float32) * 0.72)
-    rough = np.where(glint_px, 0.36, rough)
+    # 3. Brass/iron rivets & buckles ONLY on torso cuirass/belt (never on arms/hands!)
+    glint_px = (x_half_grid > 0.34) & (x_half_grid < 0.66) & (y_norm_grid > 0.24) & (y_norm_grid < 0.54) & (lum > 0.55) & (chroma < 0.20) & (steel_px < 0.3)
+    metal = np.maximum(metal, glint_px.astype(np.float32) * 0.68)
+    rough = np.where(glint_px, 0.38, rough)
 
-    # 4. Skin / face (top region y_norm < 0.18): smooth natural skin roughness 0.62
-    face_zone = (y_norm_grid < 0.19) & (x_half_grid > 0.34) & (x_half_grid < 0.66)
-    skin_px = face_zone & ((r - b) > 0.08) & (lum > 0.32)
+    # 4. Skin / face / hands: smooth natural non-metallic human skin (roughness 0.64)
+    face_zone = (y_norm_grid < 0.19) & (x_half_grid > 0.32) & (x_half_grid < 0.68)
+    skin_px = face_zone & ((r - b) > 0.06) & (lum > 0.28)
     skin_px = gaussian_filter(skin_px.astype(np.float32), sigma=2.5)
-    rough = rough * (1.0 - skin_px) + 0.60 * skin_px
+    rough = rough * (1.0 - skin_px) + 0.64 * skin_px
+    metal = metal * (1.0 - skin_px)
 
     # Pack glTF 2.0 MetallicRoughness RGB (R=0, G=Roughness, B=Metallic)
     mr_rgb = np.zeros((*lum.shape, 3), dtype=np.uint8)
-    mr_rgb[..., 1] = np.clip(rough * 255.0, 25, 248).astype(np.uint8)
-    mr_rgb[..., 2] = np.clip(metal * 255.0, 0, 245).astype(np.uint8)
+    mr_rgb[..., 1] = np.clip(rough * 255.0, 35, 248).astype(np.uint8)
+    mr_rgb[..., 2] = np.clip(metal * 255.0, 0, 235).astype(np.uint8)
     buf_mr = io.BytesIO()
     Image.fromarray(mr_rgb, mode="RGB").save(buf_mr, format="PNG", optimize=True)
 
     # Synthesize region-aware Tangent-Space Normal map (crisp armor/leather relief, silky smooth face!)
     smooth_l = gaussian_filter(lum, sigma=0.75)
-    strength_map = np.full(lum.shape, 1.05, dtype=np.float32) * (1.0 - 0.88 * skin_px)
+    strength_map = np.full(lum.shape, 0.95, dtype=np.float32) * (1.0 - 0.92 * skin_px)
     dx = sobel(smooth_l, axis=1) * strength_map
     dy = sobel(smooth_l, axis=0) * strength_map
     nz = np.ones_like(dx)
@@ -252,11 +252,26 @@ def main():
     good = m.area_faces > 1e-12
     v_clean = np.asarray(m.vertices, dtype=np.float32)
     f_clean = np.asarray(m.faces[good], dtype=np.int32)
-    v_dec, f_dec = fast_simplification.simplify(v_clean, f_clean, target_count=95000)
+    v_dec, f_dec = fast_simplification.simplify(v_clean, f_clean, target_count=160000)
     mesh = trimesh.Trimesh(vertices=v_dec, faces=f_dec, process=True)
     pos = np.asarray(mesh.vertices, dtype=np.float64)
     faces = np.asarray(mesh.faces, dtype=np.int32)
-    print(f"   Clean manifold Sera: {len(pos):,} verts, {len(faces):,} tris", flush=True)
+
+    # Gentle volume-preserving Taubin smoothing on head/face ONLY (removes marching-cubes ripples cleanly!)
+    y_min_s, y_max_s = pos[:, 1].min(), pos[:, 1].max()
+    head_v_mask = pos[:, 1] > (y_min_s + 0.81 * (y_max_s - y_min_s))
+    e0 = np.concatenate([faces[:, 0], faces[:, 1], faces[:, 2]])
+    e1 = np.concatenate([faces[:, 1], faces[:, 2], faces[:, 0]])
+    for lam in (0.32, -0.33, 0.28, -0.29):
+        acc = np.zeros_like(pos)
+        cnt = np.zeros(len(pos), dtype=np.float64)
+        np.add.at(acc, e0, pos[e1])
+        np.add.at(cnt, e0, 1.0)
+        avg = acc / np.maximum(cnt[:, None], 1.0)
+        upd = head_v_mask & (cnt > 0)
+        pos[upd] = pos[upd] + lam * (avg[upd] - pos[upd])
+
+    print(f"   Clean high-res manifold Sera: {len(pos):,} verts, {len(faces):,} tris", flush=True)
 
     print("2. Segmenting studio portrait & locking orthographic silhouette...", flush=True)
     im = Image.open(PHOTO_PATH).convert("RGB")
@@ -285,7 +300,9 @@ def main():
     atlas_arr = np.asarray(atlas)
 
     # Save debug preview of Sera's 2K texture atlas so we can visually inspect it!
-    atlas.save("/Users/SMILE/.gemini/antigravity/brain/7b419800-3499-4adf-84ce-cc0f32955c57/scratch/sera_atlas_preview.jpg", quality=90)
+    preview_dir = os.path.join(REPO, ".tmp")
+    os.makedirs(preview_dir, exist_ok=True)
+    atlas.save(os.path.join(preview_dir, "sera_atlas_preview.jpg"), quality=90)
 
     # Build coordinate grids for PBR material classification
     yy_g, xx_g = np.mgrid[0:2048, 0:2048].astype(np.float32)
@@ -306,13 +323,13 @@ def main():
     vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-8)
 
     # Classify each face as Front vs Back using normalized unit face normals:
-    # Wrap full face, cheeks, jaw & ears seamlessly onto Front (nz >= -0.26 on head, nz >= -0.05 on body)!
+    # Wrap ENTIRE face, cheeks, jaw, temples & ears seamlessly onto Front (nz >= -0.38 on head)!
     fn_len = np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-8)
     fn_unit = fn / fn_len
     fc_y = (pos[faces[:, 0], 1] + pos[faces[:, 1], 1] + pos[faces[:, 2], 1]) / 3.0
     y_min_m, y_max_m = pos[:, 1].min(), pos[:, 1].max()
     is_head_face = fc_y > (y_min_m + 0.80 * (y_max_m - y_min_m))
-    is_front = np.where(is_head_face, fn_unit[:, 2] >= -0.26, fn_unit[:, 2] >= -0.05)
+    is_front = np.where(is_head_face, fn_unit[:, 2] >= -0.38, fn_unit[:, 2] >= -0.05)
     # Compute normalized crop-space (u_crop, v_crop) in [0.005, 0.995] for every vertex
     px_f = pos[:, 0] * sx + ox
     py_f = oy - pos[:, 1] * sy

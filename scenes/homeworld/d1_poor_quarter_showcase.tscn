@@ -1,0 +1,102 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/homeworld/d1_poor_quarter_showcase.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://ui/combat_hud.tscn" id="3_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_d1"]
+sky_top_color = Color(0.36, 0.54, 0.74, 1.0)
+sky_horizon_color = Color(0.89, 0.82, 0.70, 1.0)
+sky_curve = 0.22
+ground_bottom_color = Color(0.46, 0.35, 0.24, 1.0)
+ground_horizon_color = Color(0.86, 0.78, 0.66, 1.0)
+ground_curve = 0.18
+sun_angle_max = 20.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_d1"]
+sky_material = SubResource("ProceduralSkyMaterial_d1")
+
+[sub_resource type="Environment" id="Environment_d1"]
+background_mode = 2
+sky = SubResource("Sky_d1")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.70
+ambient_light_energy = 0.28
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.08
+tonemap_white = 6.5
+ssao_enabled = true
+ssao_radius = 1.25
+ssao_intensity = 1.45
+ssao_power = 1.35
+ssil_enabled = true
+ssil_radius = 4.50
+ssil_intensity = 0.25
+ssil_sharpness = 0.98
+ssil_normal_rejection = 1.0
+glow_enabled = true
+glow_intensity = 0.48
+glow_strength = 0.80
+glow_bloom = 0.18
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.855, 0.785, 0.665, 1.0)
+fog_light_energy = 1.0
+fog_sun_scatter = 0.38
+fog_density = 0.0017
+fog_aerial_perspective = 0.62
+fog_sky_affect = 0.36
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.00075
+volumetric_fog_albedo = Color(0.855, 0.785, 0.665, 1.0)
+volumetric_fog_emission = Color(0.20, 0.16, 0.10, 1.0)
+volumetric_fog_emission_energy = 0.05
+volumetric_fog_anisotropy = 0.68
+volumetric_fog_length = 220.0
+volumetric_fog_sky_affect = 0.12
+volumetric_fog_temporal_reprojection_enabled = true
+volumetric_fog_temporal_reprojection_amount = 0.94
+
+[node name="D1PoorQuarterShowcase" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_d1")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.559193, -0.482091, 0.674619, 0.0, 0.814116, 0.580703, -0.829038, 0.324725, -0.455248, 0, 42, 0)
+light_color = Color(1.0, 0.87, 0.65, 1.0)
+light_energy = 3.20
+light_indirect_energy = 1.25
+light_volumetric_fog_energy = 1.15
+shadow_enabled = true
+shadow_bias = 0.025
+shadow_normal_bias = 1.6
+directional_shadow_mode = 2
+directional_shadow_max_distance = 170.0
+
+[node name="PlazaReflectionProbe" type="ReflectionProbe" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, -22.0)
+update_mode = 1
+intensity = 0.72
+size = Vector3(44.0, 26.0, 82.0)
+box_projection = true
+enable_shadows = false
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 4.21, 11.55)
+
+[node name="MidPlazaCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 2.5, -5.5)
+fov = 66.0
+far = 2600.0
+
+[node name="RearCheckCamera" type="Camera3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.2, 3.0, -10.0)
+fov = 68.0
+far = 2600.0
+
+[node name="CombatHUD" parent="." instance=ExtResource("3_hud")]

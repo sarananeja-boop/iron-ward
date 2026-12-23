@@ -26,7 +26,7 @@ import struct
 import numpy as np
 from PIL import Image
 
-REPO = "/Users/SMILE/cosmic-hybrid-rpg"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEX_DIR = os.path.join(REPO, "assets/textures")
 VALEN_TEX = os.path.join(TEX_DIR, "valen")
 OUT_GLB = os.path.join(REPO, "assets/props/valen/ashen_reed_galleon.glb")

@@ -29,7 +29,7 @@ import numpy as np
 from PIL import Image, ImageEnhance
 from scipy.ndimage import gaussian_filter
 
-REPO = "/Users/SMILE/cosmic-hybrid-rpg"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import rig_trellis2 as rt
 

@@ -433,7 +433,7 @@ func _build_ac1_market_stall(parent: Node3D, pos: Vector3, rot_y_deg: float, clo
 	return root
 
 
-func build_valen_world(root: Node3D) -> Dictionary:
+func build_valen_world(root: Node3D, build_legacy_lower_quarter: bool = false) -> Dictionary:
 	var refs := {
 		"ashen_reed": null,
 		"ashen_reed_base_y": 1.65,
@@ -448,6 +448,7 @@ func build_valen_world(root: Node3D) -> Dictionary:
 		"shop_npcs": [],
 		"villager_npcs": [],
 		"lantern_lights": [],
+		"west_gate_pos": Vector3(-15.8, 0.0, 3.5),
 		"hero_statue_pos": Vector3(-37.5, QUARTER_Y, -1.5),
 		"chime_pos": Vector3(-37.5, QUARTER_Y, -12.8),
 		"sunset_steps_pos": Vector3(-44.8, QUARTER_Y, -9.8),
@@ -686,205 +687,185 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	refs["watch_area"] = w_area
 
 	# =====================================================================
-	# BULLETPROOF GRAND STONE STAIRCASE (Exact flush plane: X=-16.8,Y=0.0 -> X=-24.8,Y=-4.2)
+	# WEST COURTYARD ARCHWAY DESCENT (Upgraded District 1 Portal vs Legacy Blockout)
 	# =====================================================================
-	var stairs := Node3D.new()
-	stairs.name = "PoorQuarterStairs"
-	world.add_child(stairs)
+	if not build_legacy_lower_quarter:
+		# Atmospheric stone step-down landing leading toward District 1 Market + solid threshold blocker (zero void drop!)
+		var west_portal := Node3D.new()
+		west_portal.name = "WestGateDistrict1Descent"
+		world.add_child(west_portal)
+		# Threshold landing floor extending just past the archway (X=-16.5..-18.6)
+		add_static_box(west_portal, Vector3(2.4, 1.2, 6.2), Vector3(-17.4, -0.6, 3.5), ashlar)
+		# Visual descending sandstone steps & flanking parapet balustrades leading down toward District 1
+		for si in range(5):
+			var sx := -18.2 - float(si) * 0.65
+			var sy := -0.22 - float(si) * 0.28
+			west_portal.add_child(box_mesh(Vector3(0.70, 0.42, 5.1), Vector3(sx, sy, 3.5), ashlar))
+		west_portal.add_child(box_mesh(Vector3(4.2, 8.0, 6.4), Vector3(-19.5, -5.2, 3.5), ashlar))
+		west_portal.add_child(box_mesh(Vector3(4.6, 1.25, 0.72), Vector3(-19.2, 0.2, 0.72), trim_stone, Vector3(0.0, 0.0, 18.0)))
+		west_portal.add_child(box_mesh(Vector3(4.6, 1.25, 0.72), Vector3(-19.2, 0.2, 6.28), trim_stone, Vector3(0.0, 0.0, 18.0)))
+		# Clean invisible stop right at the step-down threshold so players use [E] to descend to District 1 safely
+		add_static_box(west_portal, Vector3(0.6, 4.5, 6.4), Vector3(-18.2, 2.2, 3.5), null)
+	else:
+		# Legacy lower stairs + Zone C Poor Quarter blockout (retired by default when District 1 is connected!)
+		var stairs := Node3D.new()
+		stairs.name = "PoorQuarterStairs"
+		world.add_child(stairs)
 
-	var dx := 8.0
-	var dy := absf(QUARTER_Y)  # 4.2m
-	var ramp_len := sqrt(dx * dx + dy * dy)  # 9.035m
-	var pitch_rad := atan2(dy, dx)           # +0.4834 rad (+27.7 deg)
-	var pitch_deg := rad_to_deg(pitch_rad)
-	var ramp_thick := 0.80
-	# Top surface normal of box rotated +pitch_rad around Z is (-sin, +cos, 0)
-	# Exact flush join: top-east corner meets CourtyardFloor at EXACT (X=-17.0, Y=0.00) and bottom-west meets Poor Quarter at (X=-25.0, Y=-4.20)!
-	var ramp_center := Vector3(
-		-21.0 + (ramp_thick * 0.5) * sin(pitch_rad),
-		-2.10 - (ramp_thick * 0.5) * cos(pitch_rad),
-		3.5
-	)
-	add_static_box(stairs, Vector3(ramp_len, ramp_thick, 5.1), ramp_center, null, Vector3(0.0, 0.0, pitch_deg))
+		var dx := 8.0
+		var dy := absf(QUARTER_Y)  # 4.2m
+		var ramp_len := sqrt(dx * dx + dy * dy)  # 9.035m
+		var pitch_rad := atan2(dy, dx)           # +0.4834 rad (+27.7 deg)
+		var pitch_deg := rad_to_deg(pitch_rad)
+		var ramp_thick := 0.80
+		var ramp_center := Vector3(
+			-21.0 + (ramp_thick * 0.5) * sin(pitch_rad),
+			-2.10 - (ramp_thick * 0.5) * cos(pitch_rad),
+			3.5
+		)
+		add_static_box(stairs, Vector3(ramp_len, ramp_thick, 5.1), ramp_center, null, Vector3(0.0, 0.0, pitch_deg))
+		add_static_box(stairs, Vector3(3.2, 0.6, 5.2), Vector3(-26.0, QUARTER_Y - 0.30, 3.5), null)
 
-	# Flush bottom landing at exact Y = QUARTER_Y (top edge joins CourtyardFloor flush at X = -17.0, Y = 0.0!)
-	add_static_box(stairs, Vector3(3.2, 0.6, 5.2), Vector3(-26.0, QUARTER_Y - 0.30, 3.5), null)
+		var num_steps := 16
+		for si in range(num_steps):
+			var frac := (float(si) + 0.5) / float(num_steps)
+			var sx := lerpf(-17.0, -25.0, frac)
+			var sy := lerpf(0.0, QUARTER_Y, frac) - 0.22
+			stairs.add_child(box_mesh(Vector3(0.62, 0.42, 4.9), Vector3(sx, sy, 3.5), ashlar))
 
-	# 16 Crisp wide limestone treads sitting cleanly along the exact ramp line
-	var num_steps := 16
-	for si in range(num_steps):
-		var frac := (float(si) + 0.5) / float(num_steps)
-		var sx := lerpf(-17.0, -25.0, frac)
-		var sy := lerpf(0.0, QUARTER_Y, frac) - 0.22
-		stairs.add_child(box_mesh(Vector3(0.62, 0.42, 4.9), Vector3(sx, sy, 3.5), ashlar))
+		add_static_box(stairs, Vector3(9.2, 1.35, 0.72), Vector3(-21.0, -1.55, 0.78), trim_stone, Vector3(0, 0, pitch_deg))
+		add_static_box(stairs, Vector3(9.2, 1.35, 0.72), Vector3(-21.0, -1.55, 6.22), trim_stone, Vector3(0, 0, pitch_deg))
+		stairs.add_child(box_mesh(Vector3(9.8, 14.0, 6.2), Vector3(-21.0, -11.45, 3.5), ashlar))
+		var soffit_center := Vector3(
+			-21.0 + 0.95 * sin(pitch_rad),
+			-2.10 - 0.95 * cos(pitch_rad),
+			3.5
+		)
+		stairs.add_child(box_mesh(Vector3(ramp_len - 0.2, 1.35, 5.2), soffit_center, ashlar, Vector3(0.0, 0.0, pitch_deg)))
 
-	# Clean stepped flanking stone balustrades OUTSIDE the 4.8m stair lane (Z=0.80 & Z=6.20)
-	add_static_box(stairs, Vector3(9.2, 1.35, 0.72), Vector3(-21.0, -1.55, 0.78), trim_stone, Vector3(0, 0, pitch_deg))
-	add_static_box(stairs, Vector3(9.2, 1.35, 0.72), Vector3(-21.0, -1.55, 6.22), trim_stone, Vector3(0, 0, pitch_deg))
-	# Deep solid cliff masonry support STRICTLY BELOW Y = -4.35 (never clips through the lower stairs!)
-	stairs.add_child(box_mesh(Vector3(9.8, 14.0, 6.2), Vector3(-21.0, -11.45, 3.5), ashlar))
-	# Angled masonry soffit tucked tightly underneath the stair ramp so there is zero underside gap AND zero protrusion above treads
-	var soffit_center := Vector3(
-		-21.0 + 0.95 * sin(pitch_rad),
-		-2.10 - 0.95 * cos(pitch_rad),
-		3.5
-	)
-	stairs.add_child(box_mesh(Vector3(ramp_len - 0.2, 1.35, 5.2), soffit_center, ashlar, Vector3(0.0, 0.0, pitch_deg)))
+		var zone_c := Node3D.new()
+		zone_c.name = "ZoneC_PoorQuarter"
+		world.add_child(zone_c)
 
-	# =====================================================================
-	# ZONE C — ASSASSIN'S CREED 1 DAMASCUS-STYLE POOR QUARTER, BAZAAR & OVERLOOK
-	# =====================================================================
-	var zone_c := Node3D.new()
-	zone_c.name = "ZoneC_PoorQuarter"
-	world.add_child(zone_c)
+		add_static_box(zone_c, Vector3(31.5, 1.2, 36.5), Vector3(-38.5, QUARTER_Y - 0.6, 0.0), cobble_lower)
+		zone_c.add_child(box_mesh(Vector3(36.0, 22.0, 40.0), Vector3(-38.5, QUARTER_Y - 12.2, 0.0), ashlar))
+		zone_c.add_child(box_mesh(Vector3(16.0, 24.0, 44.0), Vector3(-60.5, QUARTER_Y - 8.8, 0.0), ashlar))
+		zone_c.add_child(box_mesh(Vector3(34.0, 24.0, 14.0), Vector3(-39.0, QUARTER_Y - 8.6, 24.0), ashlar))
+		add_static_box(zone_c, Vector3(2.2, 6.5, 19.0), Vector3(-23.8, QUARTER_Y + 2.8, -9.0), ashlar)
+		add_static_box(zone_c, Vector3(2.2, 6.5, 11.5), Vector3(-23.8, QUARTER_Y + 2.8, 12.3), ashlar)
+		add_static_box(zone_c, Vector3(30.5, 1.10, 0.85), Vector3(-38.5, QUARTER_Y + 0.55, -17.6), ashlar)
+		add_static_box(zone_c, Vector3(30.5, 1.45, 0.95), Vector3(-38.5, QUARTER_Y + 0.725, 17.6), ashlar)
+		add_static_box(zone_c, Vector3(0.95, 1.35, 35.6), Vector3(-53.2, QUARTER_Y + 0.675, 0.0), ashlar)
 
-	# Main cobblestone street & plaza terrace (X = -53.5 .. -24.0, Z = -18.0 .. +18.0, top at exact Y = QUARTER_Y)
-	add_static_box(zone_c, Vector3(31.5, 1.2, 36.5), Vector3(-38.5, QUARTER_Y - 0.6, 0.0), cobble_lower)
-	# Deep solid canyon rock foundation underneath the entire Poor Quarter + upper terraced hillsides!
-	zone_c.add_child(box_mesh(Vector3(36.0, 22.0, 40.0), Vector3(-38.5, QUARTER_Y - 12.2, 0.0), ashlar))
+		var house_placements := [
+			[Vector3(-28.0, QUARTER_Y, 13.6), 178.0, 1.04],
+			[Vector3(-36.8, QUARTER_Y, 13.8), -174.0, 1.00],
+			[Vector3(-46.8, QUARTER_Y, 12.6), 118.0, 1.06],
+			[Vector3(-28.4, QUARTER_Y, -13.4), 8.0, 0.98],
+			[Vector3(-49.2, QUARTER_Y, 1.5), 88.0, 1.02],
+			[Vector3(-57.5, QUARTER_Y + 3.2, 7.5), 84.0, 1.12],
+			[Vector3(-57.2, QUARTER_Y + 3.2, -7.2), 78.0, 1.10],
+			[Vector3(-39.5, QUARTER_Y + 3.4, 21.8), 180.0, 1.14],
+		]
+		for hp in house_placements:
+			var hpos: Vector3 = hp[0]
+			var hrot: float = hp[1]
+			var hscl: float = hp[2]
+			var h_inst := spawn_gltf(GLB_HOUSE, zone_c, hpos, Vector3(0, hrot, 0), Vector3.ONE * hscl)
+			if h_inst == null:
+				_build_ac1_damascus_house(zone_c, hpos, hrot, hscl)
+			if hpos.x > -52.5 and hpos.z < 17.0:
+				add_static_box(zone_c, Vector3(5.6 * hscl, 4.5, 4.8 * hscl), hpos + Vector3(0, 2.25, 0), null, Vector3(0, hrot, 0))
+			if int(absf(hpos.x)) % 2 == 0:
+				add_chimney_smoke(zone_c, hpos + Vector3(0.0, 6.8 * hscl, 0.0))
 
-	# Solid terraced hillside bedrock plinths on the West & South cliffs (so EVERY upper house & windmill sits on SOLID ROCK!)
-	zone_c.add_child(box_mesh(Vector3(16.0, 24.0, 44.0), Vector3(-60.5, QUARTER_Y - 8.8, 0.0), ashlar))   # West terrace top at Y = QUARTER_Y + 3.2!
-	zone_c.add_child(box_mesh(Vector3(34.0, 24.0, 14.0), Vector3(-39.0, QUARTER_Y - 8.6, 24.0), ashlar))  # South terrace top at Y = QUARTER_Y + 3.4!
+		_build_ac1_market_stall(zone_c, Vector3(-30.5, QUARTER_Y, 8.8), 180.0, Color(0.84, 0.72, 0.50), "oil")
+		_build_ac1_market_stall(zone_c, Vector3(-31.2, QUARTER_Y, -7.2), 6.0, Color(0.68, 0.36, 0.28), "cider")
+		_build_ac1_market_stall(zone_c, Vector3(-40.8, QUARTER_Y, 9.0), 172.0, Color(0.38, 0.44, 0.52), "smithy")
 
-	# High sandstone retaining wall separating Zone A cliff from Zone C street (with wide open archway at Z=1.0..6.0!)
-	add_static_box(zone_c, Vector3(2.2, 6.5, 19.0), Vector3(-23.8, QUARTER_Y + 2.8, -9.0), ashlar)
-	add_static_box(zone_c, Vector3(2.2, 6.5, 11.5), Vector3(-23.8, QUARTER_Y + 2.8, 12.3), ashlar)
+		_build_bazaar_shade_canopy(zone_c, Vector3(-28.4, QUARTER_Y + 4.35, 1.8), 4.0, 7.6, Color(0.84, 0.76, 0.60), "souk_cream")
+		_build_bazaar_shade_canopy(zone_c, Vector3(-34.6, QUARTER_Y + 4.50, 6.2), 4.4, 5.2, Color(0.76, 0.56, 0.40), "souk_ochre")
+		_build_bazaar_shade_canopy(zone_c, Vector3(-41.2, QUARTER_Y + 4.45, 6.4), 4.2, 5.0, Color(0.82, 0.74, 0.58), "souk_sand")
 
-	# Perimeter carved stone parapets around Poor Quarter
-	add_static_box(zone_c, Vector3(30.5, 1.10, 0.85), Vector3(-38.5, QUARTER_Y + 0.55, -17.6), ashlar)
-	add_static_box(zone_c, Vector3(30.5, 1.45, 0.95), Vector3(-38.5, QUARTER_Y + 0.725, 17.6), ashlar)
-	add_static_box(zone_c, Vector3(0.95, 1.35, 35.6), Vector3(-53.2, QUARTER_Y + 0.675, 0.0), ashlar)
+		var bush_spots := [
+			[Vector3(-25.6, QUARTER_Y, 7.6), 1.8],
+			[Vector3(-25.8, QUARTER_Y, -0.5), 1.6],
+			[Vector3(-35.4, QUARTER_Y, -10.8), 2.0],
+			[Vector3(-42.5, QUARTER_Y, -15.6), 1.9],
+			[Vector3(-49.0, QUARTER_Y, -13.2), 2.1],
+			[Vector3(-45.5, QUARTER_Y, 6.2), 1.7],
+			[Vector3(-33.5, QUARTER_Y, 10.6), 1.6],
+		]
+		for bs in bush_spots:
+			spawn_gltf(PH_BUSH, zone_c, bs[0], Vector3(0, randf_range(0, 360), 0), Vector3.ONE * bs[1])
 
-	# Grounded AC1 Two-Tone Damascus Plaster-Over-Ashlar Houses (EVERY ONE sits cleanly on its exact terrace Y!)
-	var house_placements := [
-		# Street-level houses (Y = QUARTER_Y = -4.2)
-		[Vector3(-28.0, QUARTER_Y, 13.6), 178.0, 1.04],
-		[Vector3(-36.8, QUARTER_Y, 13.8), -174.0, 1.00],
-		[Vector3(-46.8, QUARTER_Y, 12.6), 118.0, 1.06],
-		[Vector3(-28.4, QUARTER_Y, -13.4), 8.0, 0.98],
-		[Vector3(-49.2, QUARTER_Y, 1.5), 88.0, 1.02],
-		# Upper terraced hillside houses sitting FLUSH on the solid West (Y=QUARTER_Y+3.2) & South (Y=QUARTER_Y+3.4) rock terraces!
-		[Vector3(-57.5, QUARTER_Y + 3.2, 7.5), 84.0, 1.12],
-		[Vector3(-57.2, QUARTER_Y + 3.2, -7.2), 78.0, 1.10],
-		[Vector3(-39.5, QUARTER_Y + 3.4, 21.8), 180.0, 1.14],
-	]
-	for hp in house_placements:
-		var hpos: Vector3 = hp[0]
-		var hrot: float = hp[1]
-		var hscl: float = hp[2]
-		var h_inst := spawn_gltf(GLB_HOUSE, zone_c, hpos, Vector3(0, hrot, 0), Vector3.ONE * hscl)
-		if h_inst == null:
-			_build_ac1_damascus_house(zone_c, hpos, hrot, hscl)
-		if hpos.x > -52.5 and hpos.z < 17.0:
-			add_static_box(zone_c, Vector3(5.6 * hscl, 4.5, 4.8 * hscl), hpos + Vector3(0, 2.25, 0), null, Vector3(0, hrot, 0))
-		if int(absf(hpos.x)) % 2 == 0:
-			add_chimney_smoke(zone_c, hpos + Vector3(0.0, 6.8 * hscl, 0.0))
+		spawn_gltf(PH_BARREL, zone_c, Vector3(-26.4, QUARTER_Y, 9.2), Vector3(0, 15, 0), Vector3.ONE * 1.05)
+		spawn_gltf(PH_CRATE, zone_c, Vector3(-25.6, QUARTER_Y, 9.5), Vector3(0, -25, 0), Vector3.ONE * 1.15)
+		spawn_gltf(PH_VASE, zone_c, Vector3(-34.2, QUARTER_Y, -9.8), Vector3(0, 40, 0), Vector3.ONE * 1.45)
+		spawn_gltf(PH_VASE, zone_c, Vector3(-34.6, QUARTER_Y, -9.3), Vector3(0, 120, 0), Vector3.ONE * 1.15)
 
-	# 3 Authentic AC1 Bazaar Market Shops (real barrels, crates, amphorae, jugs, baskets!)
-	_build_ac1_market_stall(zone_c, Vector3(-30.5, QUARTER_Y, 8.8), 180.0, Color(0.84, 0.72, 0.50), "oil")
-	_build_ac1_market_stall(zone_c, Vector3(-31.2, QUARTER_Y, -7.2), 6.0, Color(0.68, 0.36, 0.28), "cider")
-	_build_ac1_market_stall(zone_c, Vector3(-40.8, QUARTER_Y, 9.0), 172.0, Color(0.38, 0.44, 0.52), "smithy")
+		for lp in [
+			Vector3(-26.4, QUARTER_Y, 0.4),
+			Vector3(-33.5, QUARTER_Y, 3.2),
+			Vector3(-35.2, QUARTER_Y, -4.6),
+			Vector3(-42.5, QUARTER_Y, 2.2),
+			Vector3(-41.8, QUARTER_Y, -8.4),
+		]:
+			refs["lantern_lights"].append(add_ac1_lantern(zone_c, lp, 1.45, 9.5))
 
-	# Overhead AC1 Damascus Souk aged-linen shade canopies — positioned cleanly over the East arrival lane
-	# and South artisan market row (Z = +4.2..+7.0) so the central Aldric Monument Plaza stays 100% open to the sky!
-	_build_bazaar_shade_canopy(zone_c, Vector3(-28.4, QUARTER_Y + 4.35, 1.8), 4.0, 7.6, Color(0.84, 0.76, 0.60), "souk_cream")
-	_build_bazaar_shade_canopy(zone_c, Vector3(-34.6, QUARTER_Y + 4.50, 6.2), 4.4, 5.2, Color(0.76, 0.56, 0.40), "souk_ochre")
-	_build_bazaar_shade_canopy(zone_c, Vector3(-41.2, QUARTER_Y + 4.45, 6.4), 4.2, 5.0, Color(0.82, 0.74, 0.58), "souk_sand")
+		_build_hero_statue_monument(zone_c, refs["hero_statue_pos"], refs)
 
-	# Authentic Arid Highland Bushes, Barrel Clusters & Amphorae softening every stone corner!
-	var bush_spots := [
-		[Vector3(-25.6, QUARTER_Y, 7.6), 1.8],
-		[Vector3(-25.8, QUARTER_Y, -0.5), 1.6],
-		[Vector3(-35.4, QUARTER_Y, -10.8), 2.0],
-		[Vector3(-42.5, QUARTER_Y, -15.6), 1.9],
-		[Vector3(-49.0, QUARTER_Y, -13.2), 2.1],
-		[Vector3(-45.5, QUARTER_Y, 6.2), 1.7],
-		[Vector3(-33.5, QUARTER_Y, 10.6), 1.6],
-	]
-	for bs in bush_spots:
-		spawn_gltf(PH_BUSH, zone_c, bs[0], Vector3(0, randf_range(0, 360), 0), Vector3.ONE * bs[1])
+		var chime_pos: Vector3 = refs["chime_pos"]
+		var chime_plaza := Node3D.new()
+		chime_plaza.name = "MemorialChimeShrine"
+		chime_plaza.position = chime_pos
+		zone_c.add_child(chime_plaza)
+		chime_plaza.add_child(cyl_mesh(2.3, 2.6, 0.24, Vector3(0, 0.12, 0), trim_stone, Vector3.ZERO, 8))
+		if spawn_gltf(GLB_CHIME, chime_plaza, Vector3(0, 0.22, 0), Vector3(0, 12, 0)) == null:
+			_build_sculpted_memorial_chime(chime_plaza)
+		var chime_light := OmniLight3D.new()
+		chime_light.position = Vector3(0.0, 1.85, 0.55)
+		chime_light.light_color = Color(1.0, 0.78, 0.42)
+		chime_light.light_energy = 1.5
+		chime_light.omni_range = 7.5
+		chime_plaza.add_child(chime_light)
+		refs["lantern_lights"].append(chime_light)
 
-	spawn_gltf(PH_BARREL, zone_c, Vector3(-26.4, QUARTER_Y, 9.2), Vector3(0, 15, 0), Vector3.ONE * 1.05)
-	spawn_gltf(PH_CRATE, zone_c, Vector3(-25.6, QUARTER_Y, 9.5), Vector3(0, -25, 0), Vector3.ONE * 1.15)
-	spawn_gltf(PH_VASE, zone_c, Vector3(-34.2, QUARTER_Y, -9.8), Vector3(0, 40, 0), Vector3.ONE * 1.45)
-	spawn_gltf(PH_VASE, zone_c, Vector3(-34.6, QUARTER_Y, -9.3), Vector3(0, 120, 0), Vector3.ONE * 1.15)
-
-	# Street brass lanterns illuminating the market & overlook
-	for lp in [
-		Vector3(-26.4, QUARTER_Y, 0.4),
-		Vector3(-33.5, QUARTER_Y, 3.2),
-		Vector3(-35.2, QUARTER_Y, -4.6),
-		Vector3(-42.5, QUARTER_Y, 2.2),
-		Vector3(-41.8, QUARTER_Y, -8.4),
-	]:
-		refs["lantern_lights"].append(add_ac1_lantern(zone_c, lp, 1.45, 9.5))
-
-	# Centerpiece Monument: Legendary Hero Statue of Aldric of the First Keel ("The Sky-Breaker")
-	# Placed right at the heart of the Poor Quarter Plaza on a grand N-S ceremonial axis with the Memorial Chime!
-	_build_hero_statue_monument(zone_c, refs["hero_statue_pos"], refs)
-
-	# Quarter Memorial Chime Shrine (Quiet North Canyon Overlook Alcove overlooking Orun & the Citadel!)
-	var chime_pos: Vector3 = refs["chime_pos"]
-	var chime_plaza := Node3D.new()
-	chime_plaza.name = "MemorialChimeShrine"
-	chime_plaza.position = chime_pos
-	zone_c.add_child(chime_plaza)
-	chime_plaza.add_child(cyl_mesh(2.3, 2.6, 0.24, Vector3(0, 0.12, 0), trim_stone, Vector3.ZERO, 8))
-	if spawn_gltf(GLB_CHIME, chime_plaza, Vector3(0, 0.22, 0), Vector3(0, 12, 0)) == null:
-		_build_sculpted_memorial_chime(chime_plaza)
-	var chime_light := OmniLight3D.new()
-	chime_light.position = Vector3(0.0, 1.85, 0.55)
-	chime_light.light_color = Color(1.0, 0.78, 0.42)
-	chime_light.light_energy = 1.5
-	chime_light.omni_range = 7.5
-	chime_plaza.add_child(chime_light)
-	refs["lantern_lights"].append(chime_light)
-
-	# Grounded Highland Windmills sitting solidly on the West & South bedrock terraces (ZERO floating!)
-	var windmill_spots := [
-		[Vector3(-56.5, QUARTER_Y + 3.2, 16.5), 34.0, 1.08],
-		[Vector3(-58.0, QUARTER_Y + 3.2, -15.0), 52.0, 1.15],
-	]
-	for wm in windmill_spots:
-		var wm_node := Node3D.new()
-		wm_node.position = wm[0]
-		wm_node.rotation_degrees.y = wm[1]
-		wm_node.scale = Vector3.ONE * wm[2]
-		zone_c.add_child(wm_node)
-		# Deep solid masonry base drum locking the windmill into the cliff bedrock
-		wm_node.add_child(cyl_mesh(2.75, 3.2, 6.0, Vector3(0, -3.0, 0), ashlar, Vector3.ZERO, 12))
-		var wm_inst := spawn_gltf(GLB_WINDMILL, wm_node, Vector3.ZERO)
-		if wm_inst == null:
-			var blades := _build_sculpted_windmill(wm_node)
-			refs["windmills"].append(blades)
-		else:
-			var rotor := wm_inst.find_child("WindmillRotor", true, false)
-			if rotor != null:
-				refs["windmills"].append(rotor)
+		var windmill_spots := [
+			[Vector3(-56.5, QUARTER_Y + 3.2, 16.5), 34.0, 1.08],
+			[Vector3(-58.0, QUARTER_Y + 3.2, -15.0), 52.0, 1.15],
+		]
+		for wm in windmill_spots:
+			var wm_node := Node3D.new()
+			wm_node.position = wm[0]
+			wm_node.rotation_degrees.y = wm[1]
+			wm_node.scale = Vector3.ONE * wm[2]
+			zone_c.add_child(wm_node)
+			wm_node.add_child(cyl_mesh(2.75, 3.2, 6.0, Vector3(0, -3.0, 0), ashlar, Vector3.ZERO, 12))
+			var wm_inst := spawn_gltf(GLB_WINDMILL, wm_node, Vector3.ZERO)
+			if wm_inst == null:
+				var blades := _build_sculpted_windmill(wm_node)
+				refs["windmills"].append(blades)
 			else:
-				refs["windmills"].append(wm_node)
+				var rotor := wm_inst.find_child("WindmillRotor", true, false)
+				if rotor != null:
+					refs["windmills"].append(rotor)
+				else:
+					refs["windmills"].append(wm_node)
 
-	# =====================================================================
-	# PROMINENT WEST VIADUCT OVERLOOK & SUNSET STONE STEPS (Directly visible from main lane!)
-	# Bench top is exact Y = QUARTER_Y + 0.44 (-3.76) so seated hips rest SOLIDLY on stone while boots rest on cobbles!
-	# =====================================================================
-	var overlook := Node3D.new()
-	overlook.name = "WestViaductOverlookSteps"
-	overlook.position = Vector3(-44.8, QUARTER_Y, -9.8)
-	zone_c.add_child(overlook)
-	# Wide solid seated stone bench (local Z = -0.02 .. +0.78, top = +0.45m) + back step riser (local Z = +0.78 .. +1.48)
-	# Exact millimeter match to Sitting_Idle (pelvis at +0.33 behind root -> Z=+0.31 on bench; knees/shins at -0.13..-0.30 -> clear in front of bench!)
-	add_static_box(overlook, Vector3(6.6, 0.44, 0.80), Vector3(0.0, 0.22, 0.38), ashlar)
-	overlook.add_child(box_mesh(Vector3(6.8, 0.04, 0.84), Vector3(0.0, 0.45, 0.38), trim_stone))
-	add_static_box(overlook, Vector3(6.4, 0.42, 0.72), Vector3(0.0, 0.65, 1.12), trim_stone)
-	overlook.add_child(box_mesh(Vector3(2.8, 0.025, 0.68), Vector3(0.0, 0.48, 0.36), cloth_indigo))
-	# Framed stone archway pergola over the Overlook Steps
-	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(-3.2, 1.8, 0.9), ashlar))
-	overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(3.2, 1.8, 0.9), ashlar))
-	overlook.add_child(box_mesh(Vector3(7.1, 0.24, 0.65), Vector3(0.0, 3.65, 0.9), wood))
-	refs["lantern_lights"].append(add_ac1_lantern(overlook, Vector3(-3.5, 0.0, -0.4), 1.7, 8.5))
-	refs["lantern_lights"].append(add_ac1_lantern(overlook, Vector3(3.5, 0.0, -0.4), 1.5, 8.0))
+		var overlook := Node3D.new()
+		overlook.name = "WestViaductOverlookSteps"
+		overlook.position = Vector3(-44.8, QUARTER_Y, -9.8)
+		zone_c.add_child(overlook)
+		add_static_box(overlook, Vector3(6.6, 0.44, 0.80), Vector3(0.0, 0.22, 0.38), ashlar)
+		overlook.add_child(box_mesh(Vector3(6.8, 0.04, 0.84), Vector3(0.0, 0.45, 0.38), trim_stone))
+		add_static_box(overlook, Vector3(6.4, 0.42, 0.72), Vector3(0.0, 0.65, 1.12), trim_stone)
+		overlook.add_child(box_mesh(Vector3(2.8, 0.025, 0.68), Vector3(0.0, 0.48, 0.36), cloth_indigo))
+		overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(-3.2, 1.8, 0.9), ashlar))
+		overlook.add_child(box_mesh(Vector3(0.55, 3.6, 0.55), Vector3(3.2, 1.8, 0.9), ashlar))
+		overlook.add_child(box_mesh(Vector3(7.1, 0.24, 0.65), Vector3(0.0, 3.65, 0.9), wood))
+		refs["lantern_lights"].append(add_ac1_lantern(overlook, Vector3(-3.5, 0.0, -0.4), 1.7, 8.5))
+		refs["lantern_lights"].append(add_ac1_lantern(overlook, Vector3(3.5, 0.0, -0.4), 1.5, 8.0))
 
 	# =====================================================================
 	# ZONE D — GRAND CANYON VISTA (Viaduct, Citadel, Sky-Galleons & Eclipse Dreadnought)
@@ -984,102 +965,108 @@ func build_valen_world(root: Node3D) -> Dictionary:
 	npcs_root.name = "ValenCitizens"
 	world.add_child(npcs_root)
 
-	# 1. Old Harl (TRELLIS.2 2K PBR Rig at his Oil-Flask Workshop)
-	var harl := _spawn_npc(
-		npcs_root, &"npc_harl", "OLD HARL", ValenTownNPC.Role.STALL_KEEPER,
-		CHAR_HARL, Vector3(-30.5, QUARTER_Y, 6.9), 180.0,
-		Color(1.0, 1.0, 1.0), 1.0, true, "[E] Deliver Lamp Oil to Old Harl"
-	)
-	refs["harl_npc"] = harl
-
-	# 2. Sera — Proudly standing at the West Viaduct Overlook Steps (real 95K-tri 2K PBR rigged character!)
-	var sera := _spawn_npc(
-		npcs_root, &"npc_sera", "SERA", ValenTownNPC.Role.IDLE_WATCH,
-		CHAR_SERA, Vector3(-44.8, QUARTER_Y, -11.4), 25.0,
-		Color(1.0, 1.0, 1.0), 0.94, true, "[E] Talk to Sera"
-	)
-	refs["sera_npc"] = sera
-
-	# 3. Shopkeepers (Maren at Spice & Cider Stall, Tovin at Null-Iron Smithy)
-	var maren := _spawn_npc(
-		npcs_root, &"npc_maren", "MAREN — PROVISIONER", ValenTownNPC.Role.STALL_KEEPER,
-		CHAR_HARL, Vector3(-31.2, QUARTER_Y, -5.5), 6.0,
-		Color(1.08, 0.88, 0.82), 0.93, true, "[E] Visit Maren's Spice & Cider Stall"
-	)
-	var tovin := _spawn_npc(
-		npcs_root, &"npc_tovin", "TOVIN — IRONSMITH", ValenTownNPC.Role.STALL_KEEPER,
-		CHAR_ORRIK, Vector3(-40.8, QUARTER_Y, 7.1), 172.0,
-		Color(0.84, 0.80, 0.78), 1.03, true, "[E] Hone Blade at Tovin's Smithy"
-	)
-	refs["shop_npcs"] = [maren, tovin]
-
-	# 4. Roaming Street Citizens & Crate Carriers (using real sculpted Harl/Orrik 2K PBR rigs with subtle earthy tints!)
-	var patrol_defs := [
-		{
-			"id": &"villager_walk_1", "name": "Canyon Weaver", "role": ValenTownNPC.Role.PATROL,
-			"rig": CHAR_HARL, "tint": Color(1.06, 0.96, 0.84), "spd": 1.25,
-			"wps": [
-				Vector3(-26.8, QUARTER_Y, 3.2), Vector3(-33.6, QUARTER_Y, 3.2),
-				Vector3(-42.8, QUARTER_Y, 2.0), Vector3(-42.5, QUARTER_Y, -5.2),
-				Vector3(-33.4, QUARTER_Y, -4.6),
-			],
-		},
-		{
-			"id": &"villager_walk_2", "name": "Quarter Herbalist", "role": ValenTownNPC.Role.PATROL,
-			"rig": CHAR_HARL, "tint": Color(0.88, 0.98, 0.86), "spd": 1.20,
-			"wps": [
-				Vector3(-44.0, QUARTER_Y, 4.5), Vector3(-36.0, QUARTER_Y, 5.2),
-				Vector3(-28.5, QUARTER_Y, -1.8), Vector3(-36.5, QUARTER_Y, -5.8),
-			],
-		},
-		{
-			"id": &"villager_walk_3", "name": "Dock Rigging Hand", "role": ValenTownNPC.Role.PATROL,
-			"rig": CHAR_ORRIK, "tint": Color(0.90, 0.94, 1.04), "spd": 1.32,
-			"wps": [
-				Vector3(-25.8, QUARTER_Y, -4.5), Vector3(-33.0, QUARTER_Y, -8.5),
-				Vector3(-42.8, QUARTER_Y, -5.8), Vector3(-42.6, QUARTER_Y, 2.2),
-				Vector3(-33.2, QUARTER_Y, 1.8),
-			],
-		},
-		{
-			"id": &"villager_carrier_1", "name": "Oil Porter", "role": ValenTownNPC.Role.CARRIER,
-			"rig": CHAR_HARL, "tint": Color(0.94, 0.86, 0.78), "spd": 1.16,
-			"wps": [
-				Vector3(-27.8, QUARTER_Y, 5.8), Vector3(-25.6, QUARTER_Y, 3.5),
-				Vector3(-32.8, QUARTER_Y, 5.8),
-			],
-		},
-		{
-			"id": &"villager_carrier_2", "name": "Mill Hauler", "role": ValenTownNPC.Role.CARRIER,
-			"rig": CHAR_HARL, "tint": Color(1.02, 0.96, 0.90), "spd": 1.14,
-			"wps": [
-				Vector3(-44.8, QUARTER_Y, 6.2), Vector3(-38.0, QUARTER_Y, 4.0),
-				Vector3(-43.5, QUARTER_Y, -1.5),
-			],
-		},
-	]
-	for pd in patrol_defs:
-		var wps: Array[Vector3] = []
-		for p in pd["wps"]:
-			wps.append(p)
-		var v := _spawn_npc(
-			npcs_root, pd["id"], pd["name"], pd["role"],
-			pd["rig"], wps[0], 0.0,
-			pd["tint"], randf_range(0.94, 1.02),
-			true, "[E] Speak with %s" % pd["name"]
+	if build_legacy_lower_quarter:
+		var harl := _spawn_npc(
+			npcs_root, &"npc_harl", "OLD HARL", ValenTownNPC.Role.STALL_KEEPER,
+			CHAR_HARL, Vector3(-30.5, QUARTER_Y, 6.9), 180.0,
+			Color(1.0, 1.0, 1.0), 1.0, true, "[E] Deliver Lamp Oil to Old Harl"
 		)
-		v.walk_speed = pd["spd"]
-		v.waypoints = wps
-		refs["villager_npcs"].append(v)
+		refs["harl_npc"] = harl
 
-	# 5. Chatting pairs, kneeling worker, canyon spotter & 2 Iron Ward courtyard trainees
+		var sera := _spawn_npc(
+			npcs_root, &"npc_sera", "SERA", ValenTownNPC.Role.IDLE_WATCH,
+			CHAR_SERA, Vector3(-44.8, QUARTER_Y, -11.4), 25.0,
+			Color(1.0, 1.0, 1.0), 0.94, true, "[E] Talk to Sera"
+		)
+		refs["sera_npc"] = sera
+
+		var maren := _spawn_npc(
+			npcs_root, &"npc_maren", "MAREN — PROVISIONER", ValenTownNPC.Role.STALL_KEEPER,
+			CHAR_HARL, Vector3(-31.2, QUARTER_Y, -5.5), 6.0,
+			Color(1.08, 0.88, 0.82), 0.93, true, "[E] Visit Maren's Spice & Cider Stall"
+		)
+		var tovin := _spawn_npc(
+			npcs_root, &"npc_tovin", "TOVIN — IRONSMITH", ValenTownNPC.Role.STALL_KEEPER,
+			CHAR_ORRIK, Vector3(-40.8, QUARTER_Y, 7.1), 172.0,
+			Color(0.84, 0.80, 0.78), 1.03, true, "[E] Hone Blade at Tovin's Smithy"
+		)
+		refs["shop_npcs"] = [maren, tovin]
+
+		var patrol_defs := [
+			{
+				"id": &"villager_walk_1", "name": "Canyon Weaver", "role": ValenTownNPC.Role.PATROL,
+				"rig": CHAR_HARL, "tint": Color(1.06, 0.96, 0.84), "spd": 1.25,
+				"wps": [
+					Vector3(-26.8, QUARTER_Y, 3.2), Vector3(-33.6, QUARTER_Y, 3.2),
+					Vector3(-42.8, QUARTER_Y, 2.0), Vector3(-42.5, QUARTER_Y, -5.2),
+					Vector3(-33.4, QUARTER_Y, -4.6),
+				],
+			},
+			{
+				"id": &"villager_walk_2", "name": "Quarter Herbalist", "role": ValenTownNPC.Role.PATROL,
+				"rig": CHAR_HARL, "tint": Color(0.88, 0.98, 0.86), "spd": 1.20,
+				"wps": [
+					Vector3(-44.0, QUARTER_Y, 4.5), Vector3(-36.0, QUARTER_Y, 5.2),
+					Vector3(-28.5, QUARTER_Y, -1.8), Vector3(-36.5, QUARTER_Y, -5.8),
+				],
+			},
+			{
+				"id": &"villager_walk_3", "name": "Dock Rigging Hand", "role": ValenTownNPC.Role.PATROL,
+				"rig": CHAR_ORRIK, "tint": Color(0.90, 0.94, 1.04), "spd": 1.32,
+				"wps": [
+					Vector3(-25.8, QUARTER_Y, -4.5), Vector3(-33.0, QUARTER_Y, -8.5),
+					Vector3(-42.8, QUARTER_Y, -5.8), Vector3(-42.6, QUARTER_Y, 2.2),
+					Vector3(-33.2, QUARTER_Y, 1.8),
+				],
+			},
+			{
+				"id": &"villager_carrier_1", "name": "Oil Porter", "role": ValenTownNPC.Role.CARRIER,
+				"rig": CHAR_HARL, "tint": Color(0.94, 0.86, 0.78), "spd": 1.16,
+				"wps": [
+					Vector3(-27.8, QUARTER_Y, 5.8), Vector3(-25.6, QUARTER_Y, 3.5),
+					Vector3(-32.8, QUARTER_Y, 5.8),
+				],
+			},
+			{
+				"id": &"villager_carrier_2", "name": "Mill Hauler", "role": ValenTownNPC.Role.CARRIER,
+				"rig": CHAR_HARL, "tint": Color(1.02, 0.96, 0.90), "spd": 1.14,
+				"wps": [
+					Vector3(-44.8, QUARTER_Y, 6.2), Vector3(-38.0, QUARTER_Y, 4.0),
+					Vector3(-43.5, QUARTER_Y, -1.5),
+				],
+			},
+		]
+		for pd in patrol_defs:
+			var wps: Array[Vector3] = []
+			for p in pd["wps"]:
+				wps.append(p)
+			var v := _spawn_npc(
+				npcs_root, pd["id"], pd["name"], pd["role"],
+				pd["rig"], wps[0], 0.0,
+				pd["tint"], randf_range(0.94, 1.02),
+				true, "[E] Speak with %s" % pd["name"]
+			)
+			v.walk_speed = pd["spd"]
+			v.waypoints = wps
+			refs["villager_npcs"].append(v)
+
+		for sc in [
+			[&"villager_chat_a", "Quarter Mason", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-27.4, QUARTER_Y, -5.2), 115.0, Color(0.96, 0.90, 0.82), true],
+			[&"villager_chat_b", "Windmill Wright", ValenTownNPC.Role.CHAT, CHAR_ORRIK, Vector3(-25.8, QUARTER_Y, -5.7), -65.0, Color(0.88, 0.92, 0.96), false],
+			[&"villager_chat_c", "Elder's Kin", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-33.4, QUARTER_Y, -0.5), -115.0, Color(1.04, 0.92, 0.92), true],
+			[&"villager_chat_d", "Lantern Maker", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-33.9, QUARTER_Y, -2.0), 35.0, Color(0.94, 0.96, 0.86), false],
+			[&"villager_kneel", "Crate Mender", ValenTownNPC.Role.KNEEL_WORK, CHAR_HARL, Vector3(-43.6, QUARTER_Y, 7.6), 140.0, Color(0.92, 0.88, 0.82), false],
+			[&"villager_rail_1", "Canyon Spotter", ValenTownNPC.Role.RAIL_WATCH, CHAR_ORRIK, Vector3(-37.8, QUARTER_Y, -16.0), 180.0, Color(0.92, 0.94, 1.00), true],
+		]:
+			var v := _spawn_npc(
+				npcs_root, sc[0], sc[1], sc[2],
+				sc[3], sc[4], sc[5], sc[6], randf_range(0.94, 1.03),
+				sc[7], "[E] Speak with %s" % sc[1]
+			)
+			refs["villager_npcs"].append(v)
+
+	# Always keep the 2 Iron Ward Courtyard trainees intact!
 	for sc in [
-		[&"villager_chat_a", "Quarter Mason", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-27.4, QUARTER_Y, -5.2), 115.0, Color(0.96, 0.90, 0.82), true],
-		[&"villager_chat_b", "Windmill Wright", ValenTownNPC.Role.CHAT, CHAR_ORRIK, Vector3(-25.8, QUARTER_Y, -5.7), -65.0, Color(0.88, 0.92, 0.96), false],
-		[&"villager_chat_c", "Elder's Kin", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-33.4, QUARTER_Y, -0.5), -115.0, Color(1.04, 0.92, 0.92), true],
-		[&"villager_chat_d", "Lantern Maker", ValenTownNPC.Role.CHAT, CHAR_HARL, Vector3(-33.9, QUARTER_Y, -2.0), 35.0, Color(0.94, 0.96, 0.86), false],
-		[&"villager_kneel", "Crate Mender", ValenTownNPC.Role.KNEEL_WORK, CHAR_HARL, Vector3(-43.6, QUARTER_Y, 7.6), 140.0, Color(0.92, 0.88, 0.82), false],
-		[&"villager_rail_1", "Canyon Spotter", ValenTownNPC.Role.RAIL_WATCH, CHAR_ORRIK, Vector3(-37.8, QUARTER_Y, -16.0), 180.0, Color(0.92, 0.94, 1.00), true],
 		[&"ward_trainee_1", "Ward Recruit Dain", ValenTownNPC.Role.RAIL_WATCH, CHAR_ORRIK, Vector3(-6.2, 0.0, -13.1), 180.0, Color(0.90, 0.94, 1.02), true],
 		[&"ward_trainee_2", "Ward Watchman Corin", ValenTownNPC.Role.IDLE_WATCH, CHAR_ORRIK, Vector3(13.8, 0.0, -9.8), -72.0, Color(0.96, 0.92, 0.88), true],
 	]:

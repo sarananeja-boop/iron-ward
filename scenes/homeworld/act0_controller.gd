@@ -176,8 +176,15 @@ var _spar_done: bool = false
 
 # Interactable proximity tracking
 var _watch_beacon_near: bool = false
+var _west_gate_near: bool = false
+var _west_gate_label: Label3D = null
+var _spawn_from_d1: Marker3D = null
 var _near_inspectable: String = ""
 var _inspect_labels: Dictionary = {}
+
+# Optional CLI screenshot capture for automated visual verification
+var _screenshot_path: String = ""
+var _screenshot_frames: int = 0
 
 # Cinematic / Dialogue concurrency control
 var _cine_token: int = 0
@@ -189,26 +196,63 @@ var _ring_colliders: Array[CollisionShape3D] = []
 
 
 func _ready() -> void:
-	_register_act0_quest()
+	var nm := get_node_or_null("/root/NarrativeManager")
+	var cli_spawn := ""
+	var cli_tod := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--screenshot="):
+			_screenshot_path = arg.substr("--screenshot=".length())
+		elif arg.begins_with("--spawn="):
+			cli_spawn = arg.substr("--spawn=".length())
+		elif arg.begins_with("--tod="):
+			cli_tod = arg.substr("--tod=".length())
+
+	if nm != null:
+		nm.ensure_act0_quest_started()
+		nm.ensure_act0_ambient_music()
+		if cli_spawn != "":
+			nm.act0_next_spawn_id = cli_spawn
+		if cli_tod != "":
+			nm.act0_time_of_day = cli_tod
+			if cli_tod == "sunset":
+				nm.act0_phase = nm.Act0Phase.GOLDEN_DUSK
+		if _screenshot_path != "":
+			# Avoid blocking CLI verification screenshots with the opening context card
+			nm.act0_opening_shown = true
+		_pull_state_from_narrative_manager()
+	else:
+		_register_act0_quest()
+
 	_style_limestone_floor()
 	_build_real_3d_planet_orun()
 	_build_shared_vo_and_fade()
 
+	# Build upgraded Courtyard + Sky-Dock + Vista; retire legacy ZoneC_PoorQuarter blockout (District 1 is now canonical!)
 	var builder := ValenWorldBuilder.new()
-	_world_refs = builder.build_valen_world(self)
+	_world_refs = builder.build_valen_world(self, false)
 	_wire_world_interactables()
+	_build_west_gate_and_spawn()
 	_build_sparring_ring_barrier()
 	_start_og_sunlit_ambient()
 
-	# Start relaxed with Kael's sword sheathed cleanly at his left hip!
-	var nm := get_node_or_null("/root/NarrativeManager")
+	# Spawn Kael cleanly at SpawnFromD1 when returning from District 1, else default courtyard start
 	if player:
-		if nm == null or not nm.has_flag(&"flag_vane_stance_learned"):
-			player.vane_stance_unlocked = false
-		if player.has_method("set_weapon_sheathed"):
-			player.set_weapon_sheathed(true, false)
+		var spawn_id: String = nm.act0_next_spawn_id if nm != null else "default"
+		if spawn_id == "from_d1" and _spawn_from_d1 != null:
+			Act0Shared.spawn_player_at_marker(player, _spawn_from_d1, nm, 4.0)
+		else:
+			if nm == null or not nm.has_flag(&"flag_vane_stance_learned"):
+				player.vane_stance_unlocked = false
+			else:
+				player.vane_stance_unlocked = true
+			if player.has_method("set_weapon_sheathed"):
+				var sheathed: bool = nm.act0_weapon_sheathed if nm != null else true
+				player.set_weapon_sheathed(sheathed, false)
+			if nm != null:
+				nm.act0_next_spawn_id = "default"
 
 	hud.bind_player(player)
+	Act0Shared.refresh_hud_quest_tracker(hud, nm)
 	if orrik:
 		if orrik.has_signal("subtitle_spoken"):
 			orrik.subtitle_spoken.connect(func(sp: String, txt: String, dur: float) -> void:
@@ -228,11 +272,101 @@ func _ready() -> void:
 			orrik.vane_lesson_requested.connect(_play_vane_legacy_cutscene)
 		if orrik.has_signal("spar_completed"):
 			orrik.spar_completed.connect(_on_spar_completed)
-		if orrik.has_method("set_prompt_text"):
-			orrik.set_prompt_text("[E] Speak with Mentor Orrik")
+		_sync_orrik_for_current_phase()
+
+	# Sync Courtyard lighting immediately to persisted time-of-day ("morning", "afternoon", or "sunset")
+	var tod: String = nm.act0_time_of_day if nm != null else "morning"
+	if tod != "morning":
+		_transition_time_of_day(tod, true)
+	if _phase == ProloguePhase.GOLDEN_DUSK:
+		var wl: OmniLight3D = _world_refs.get("watch_light")
+		if wl:
+			wl.light_energy = 3.2
 
 	_refresh_prologue_tracker()
-	_show_opening_context_card()
+
+	if nm == null or not nm.act0_opening_shown:
+		if nm != null:
+			nm.act0_opening_shown = true
+		_show_opening_context_card()
+	else:
+		_opening_vo_played = true
+
+
+func _pull_state_from_narrative_manager() -> void:
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm == null:
+		return
+	nm.sync_act0_story_flags()
+	_phase = int(nm.act0_phase) as ProloguePhase
+	_done_harl_oil = nm.act0_done_harl_oil
+	_done_chime = nm.act0_done_chime
+	_done_sera_morning = nm.act0_done_sera_morning
+	_sera_sidequest_active = nm.act0_sera_sidequest_active
+	_has_spyglass_lens = nm.act0_has_spyglass_lens
+	_has_spiced_cider = nm.act0_has_spiced_cider
+	_done_sera_sunset_steps = nm.act0_done_sera_sunset_steps
+	_smithy_honed = nm.act0_smithy_honed
+	_spar_done = nm.act0_spar_done
+
+
+func _push_state_to_narrative_manager() -> void:
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm == null:
+		return
+	nm.act0_phase = int(_phase)
+	nm.act0_done_harl_oil = _done_harl_oil
+	nm.act0_done_chime = _done_chime
+	nm.act0_done_sera_morning = _done_sera_morning
+	nm.act0_sera_sidequest_active = _sera_sidequest_active
+	nm.act0_has_spyglass_lens = _has_spyglass_lens
+	nm.act0_has_spiced_cider = _has_spiced_cider
+	nm.act0_done_sera_sunset_steps = _done_sera_sunset_steps
+	nm.act0_smithy_honed = _smithy_honed
+	nm.act0_spar_done = _spar_done
+	nm.sync_act0_story_flags()
+
+
+func _sync_orrik_for_current_phase() -> void:
+	if orrik == null:
+		return
+	if _spar_done or _phase == ProloguePhase.GOLDEN_DUSK:
+		orrik.set("_spar_done", true)
+	if orrik.has_method("set_prompt_text"):
+		match _phase:
+			ProloguePhase.READY_FOR_TRIALS:
+				orrik.set_prompt_text("[E] Report to Orrik & Begin Combat Trials")
+			ProloguePhase.GOLDEN_DUSK:
+				orrik.set_prompt_text("[E] Speak with Mentor Orrik")
+			_:
+				orrik.set_prompt_text("[E] Speak with Mentor Orrik")
+
+
+func _build_west_gate_and_spawn() -> void:
+	_spawn_from_d1 = Marker3D.new()
+	_spawn_from_d1.name = "SpawnFromD1"
+	# Placed cleanly just past the West Gate threshold facing East (+X -> yaw -90 deg) toward Orrik & The Ashen Reed!
+	_spawn_from_d1.position = Vector3(-12.6, 0.1, 3.5)
+	_spawn_from_d1.rotation_degrees = Vector3(0.0, -90.0, 0.0)
+	add_child(_spawn_from_d1)
+
+	var gate_pos: Vector3 = _world_refs.get("west_gate_pos", Vector3(-15.8, 0.0, 3.5))
+	var gate := Act0Shared.create_zone_gate(
+		self,
+		"WestGateToDistrict1",
+		gate_pos,
+		"[E] Descend to District 1 — Poor Quarter Market",
+		2.8,
+		func() -> void:
+			_west_gate_near = true
+			if _west_gate_label:
+				_west_gate_label.visible = not _cine_playing and _phase != ProloguePhase.COMBAT_TRIALS,
+		func() -> void:
+			_west_gate_near = false
+			if _west_gate_label:
+				_west_gate_label.visible = false
+	)
+	_west_gate_label = gate["label"]
 
 
 func _show_opening_context_card() -> void:
@@ -368,11 +502,6 @@ func _trigger_opening_orrik_sendoff() -> void:
 
 
 func _build_shared_vo_and_fade() -> void:
-	_vo_player = AudioStreamPlayer.new()
-	_vo_player.name = "Act0ExclusiveVO"
-	_vo_player.volume_db = 4.5
-	add_child(_vo_player)
-
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 90
 	add_child(fade_layer)
@@ -384,6 +513,9 @@ func _build_shared_vo_and_fade() -> void:
 
 
 func _stop_all_voices() -> void:
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null:
+		nm.stop_act0_vo()
 	if _vo_player != null and _vo_player.playing:
 		_vo_player.stop()
 	if orrik != null and orrik.has_method("stop_voice"):
@@ -391,17 +523,12 @@ func _stop_all_voices() -> void:
 
 
 func _play_vo_exclusive(wav_path: String, fallback_dur: float = 4.5) -> float:
-	## Single exclusive voice bus: stops any currently speaking character before playing the next line (ZERO overlap!).
+	## Single exclusive voice bus routed through NarrativeManager (ZERO overlap within or across scene switches!).
 	_stop_all_voices()
-	var dur := fallback_dur
-	if wav_path != "" and ResourceLoader.exists(wav_path) and _vo_player != null:
-		var st := load(wav_path) as AudioStream
-		if st != null:
-			dur = maxf(2.0, st.get_length() + 0.35)
-			_vo_player.stream = st
-			_vo_player.play()
-	_duck_music(dur)
-	return dur
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null:
+		return nm.play_act0_vo_exclusive(wav_path, fallback_dur)
+	return fallback_dur
 
 
 func _process(delta: float) -> void:
@@ -429,20 +556,25 @@ func _process(delta: float) -> void:
 			elif gnode.position.x < -115.0:
 				gnode.position.x = 115.0
 
-	# Clean single OG sunlit Valen music track (ducked smoothly during VO, fades out during Eclipse!)
-	if _ambient_player != null:
-		if _duck_timer > 0.0:
-			_duck_timer = maxf(0.0, _duck_timer - delta)
-		var target_db := -17.5
-		if _phase == ProloguePhase.ECLIPSE_CINEMATIC:
-			target_db = -52.0
-		elif _duck_timer > 0.0:
-			target_db = -26.0
-		_ambient_player.volume_db = lerpf(_ambient_player.volume_db, target_db, 4.0 * delta)
+	# Keep persistent ambient music eclipse-fade synced via NarrativeManager!
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null:
+		nm.set_act0_music_eclipse_fade(_phase == ProloguePhase.ECLIPSE_CINEMATIC)
+
+	if _screenshot_path != "":
+		_screenshot_frames += 1
+		if _screenshot_frames == 20:
+			var img := get_viewport().get_texture().get_image()
+			if img:
+				var err := img.save_png(_screenshot_path)
+				print("[Act0Courtyard] Saved screenshot to %s (err=%d)" % [_screenshot_path, err])
+			get_tree().quit()
 
 
 func _duck_music(dur: float) -> void:
-	_duck_timer = maxf(_duck_timer, dur)
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null:
+		nm.duck_act0_music(dur)
 
 
 func _wire_world_interactables() -> void:
@@ -461,9 +593,7 @@ func _wire_world_interactables() -> void:
 					wp.visible = false
 		)
 
-	# Dedicated Legendary Hero Statue (Center of Poor Quarter Plaza) & Relocated Memorial Chime Shrine!
-	_add_inspect_point("hero_statue", _world_refs.get("hero_statue_pos", Vector3(-37.5, -4.2, -1.5)), "[E] Inspect Monument — Aldric of the First Keel", 3.9)
-	_add_inspect_point("memorial_chime", _world_refs.get("chime_pos", Vector3(-37.5, -4.2, -12.8)), "[E] Ring Quarter Memorial Chime", 3.1)
+	# Courtyard inspectables (Aldric Monument & Memorial Chime now live in upgraded District 1 Market!)
 	_add_inspect_point("bram_rack", _world_refs.get("bram_rack_pos", Vector3(-9.2, 0, 2.0)), "[E] Inspect Oil-Cloth Bundle (Bram's Blade)", 2.5)
 	_add_inspect_point("dock_crate", _world_refs.get("dock_crate_pos", Vector3(19.6, 0, -7.8)), "[E] Inspect Dock Oil Crate & Mooring Manifest", 2.5)
 
@@ -547,6 +677,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.keycode == KEY_M:
 		_abort_act0_cinematic()
+		var nm_m := get_node_or_null("/root/NarrativeManager")
+		if nm_m != null:
+			nm_m.stop_act0_ambient_music()
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		get_tree().change_scene_to_file("res://scenes/hub/star_map_menu.tscn")
 		return
@@ -565,7 +698,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_world_interact() -> void:
-	# Priority order guarantees pressing [E] at a Shrine / Monument / Story NPC NEVER simultaneously fires a passing villager!
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null and nm.is_scene_transitioning():
+		return
+
+	# Priority order guarantees pressing [E] at a Zone Gate / Shrine / Monument / Story NPC NEVER simultaneously fires a passing villager!
+	if _west_gate_near and _phase != ProloguePhase.COMBAT_TRIALS:
+		_push_state_to_narrative_manager()
+		if nm != null:
+			nm.transition_to_scene(Act0Shared.SCENE_D1_MARKET, "from_courtyard", player)
+		return
+
 	if _watch_beacon_near:
 		if _phase == ProloguePhase.GOLDEN_DUSK:
 			_play_eclipse_live_cinematic()
@@ -940,6 +1083,7 @@ func _on_orrik_interacted() -> void:
 		ProloguePhase.READY_FOR_TRIALS:
 			_dialogue_busy = true
 			_phase = ProloguePhase.COMBAT_TRIALS
+			_push_state_to_narrative_manager()
 			var dur := _play_vo_exclusive(VO_ORRIK_PROLOGUE_02, 7.4)
 			hud.show_subtitle("ORRIK", "Back in one piece. Good. Drop the satchel and step into the chalk ring—time to earn what your father left you.", dur)
 			await get_tree().create_timer(dur, true, false, true).timeout
@@ -1135,24 +1279,23 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 	_done_harl_oil = true
 	_done_chime = true
 	_done_sera_morning = true
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null:
+		nm.act0_time_of_day = "sunset"
+	_push_state_to_narrative_manager()
 	_set_ring_barrier_enabled(false)
 	_transition_time_of_day("sunset")
 
-	# Sheath blade at left hip & seat Sera SOLIDLY ON TOP OF THE STONE BENCH (feet at Y=-4.20 on cobbles, hips resting on bench top at Y=-3.76!)
+	# Sheath blade at left hip (Sera now waits seated on the District 2 Viaduct Overlook Bench!)
 	if player and player.has_method("set_weapon_sheathed"):
 		player.set_weapon_sheathed(true, false)
-	var sera: ValenTownNPC = _world_refs.get("sera_npc")
-	if sera != null:
-		var bench_base: Vector3 = _world_refs.get("sunset_steps_pos", Vector3(-44.8, -4.2, -9.8))
-		sera.global_position = bench_base + Vector3(-0.62, 0.0, -0.02)
-		sera.rotation_degrees = Vector3(0.0, 174.0, 0.0)
-		sera.role = ValenTownNPC.Role.SITTING
-		sera.play_pose("Sitting_Idle_Loop", 0.15, 0.90)
-		sera.set_prompt_text("[E] Sit with Sera on the Overlook Steps")
+	if nm != null:
+		nm.act0_weapon_sheathed = true
 
 	var wl: OmniLight3D = _world_refs.get("watch_light")
 	if wl:
 		wl.light_energy = 3.2
+	_sync_orrik_for_current_phase()
 	_update_watch_prompt()
 	_refresh_prologue_tracker()
 
@@ -1175,9 +1318,6 @@ func _enter_golden_dusk(is_shortcut: bool) -> void:
 		if is_inside_tree() and hud:
 			var dk_wait := _play_vo_exclusive(VO_KAEL_BEACON_SERA_WAIT, 5.6)
 			hud.show_subtitle("KAEL", "Before I light the watch-beacon... Sera's waiting down on the West Overlook steps.", dk_wait)
-	else:
-		if player:
-			player.global_position = Vector3(-42.0, -4.12, -7.2)
 
 
 func _play_sera_sunset_steps_scene() -> void:
@@ -1534,6 +1674,7 @@ func _transition_to_planet_01() -> void:
 	_abort_act0_cinematic()
 	var nm := get_node_or_null("/root/NarrativeManager")
 	if nm:
+		nm.stop_act0_ambient_music()
 		nm.report_event(QuestObjectiveData.ObjectiveType.REACH_ZONE, &"zone_act0_landing_pad")
 		nm.set_flag(&"flag_hub_arrived", true)
 		nm.set_flag(&"flag_vanguard_unlocked", true)
@@ -1546,12 +1687,11 @@ func _transition_to_planet_01() -> void:
 # DYNAMIC TIME-OF-DAY ATMOSPHERE (Morning -> Afternoon -> Golden Dusk -> Eclipse)
 # =========================================================================
 
-func _transition_time_of_day(preset: String) -> void:
+func _transition_time_of_day(preset: String, instant: bool = false) -> void:
 	if sun_light == null or world_env == null or world_env.environment == null:
 		return
 	var env := world_env.environment
 	var sky_mat := env.sky.sky_material as ProceduralSkyMaterial if env.sky else null
-	var tw := create_tween().set_parallel(true)
 	var dur := 2.4
 
 	var sun_col := Color(1.0, 0.95, 0.84)
@@ -1593,52 +1733,45 @@ func _transition_time_of_day(preset: String) -> void:
 			fog_den = 0.0044
 			lantern_boost = 4.2
 
-	tw.tween_property(sun_light, "light_color", sun_col, dur)
-	tw.tween_property(sun_light, "light_energy", sun_energy, dur)
-	tw.tween_property(sun_light, "rotation_degrees", sun_rot, dur)
-	tw.tween_property(env, "fog_light_color", fog_col, dur)
-	tw.tween_property(env, "fog_density", fog_den, dur)
-	if sky_mat != null:
-		tw.tween_property(sky_mat, "sky_top_color", sky_top, dur)
-		tw.tween_property(sky_mat, "sky_horizon_color", sky_hor, dur)
 	if _orun_mat != null:
 		var orun_tint := Vector3(sky_hor.r * 0.65, sky_hor.g * 0.72, sky_hor.b * 0.85)
 		_orun_mat.set_shader_parameter("sky_tint", orun_tint)
-	for l in _world_refs.get("lantern_lights", []):
-		if is_instance_valid(l):
-			tw.tween_property(l, "light_energy", lantern_boost, dur)
+
+	if instant:
+		sun_light.light_color = sun_col
+		sun_light.light_energy = sun_energy
+		sun_light.rotation_degrees = sun_rot
+		env.fog_light_color = fog_col
+		env.fog_density = fog_den
+		if sky_mat != null:
+			sky_mat.sky_top_color = sky_top
+			sky_mat.sky_horizon_color = sky_hor
+		for l in _world_refs.get("lantern_lights", []):
+			if is_instance_valid(l):
+				l.light_energy = lantern_boost
+	else:
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(sun_light, "light_color", sun_col, dur)
+		tw.tween_property(sun_light, "light_energy", sun_energy, dur)
+		tw.tween_property(sun_light, "rotation_degrees", sun_rot, dur)
+		tw.tween_property(env, "fog_light_color", fog_col, dur)
+		tw.tween_property(env, "fog_density", fog_den, dur)
+		if sky_mat != null:
+			tw.tween_property(sky_mat, "sky_top_color", sky_top, dur)
+			tw.tween_property(sky_mat, "sky_horizon_color", sky_hor, dur)
+		for l in _world_refs.get("lantern_lights", []):
+			if is_instance_valid(l):
+				tw.tween_property(l, "light_energy", lantern_boost, dur)
 
 
 func _refresh_prologue_tracker() -> void:
 	if hud == null:
 		return
+	var nm := get_node_or_null("/root/NarrativeManager")
+	_push_state_to_narrative_manager()
+	Act0Shared.refresh_hud_quest_tracker(hud, nm)
 	_update_hud_waypoints()
-	if not hud.has_method("set_trial_status"):
-		return
-	if _phase == ProloguePhase.COMBAT_TRIALS:
-		return
-
-	match _phase:
-		ProloguePhase.MORNING_DUTIES:
-			if _sera_sidequest_active:
-				var sq_lines: Array[String] = []
-				sq_lines.append(("[✓] " if _has_spyglass_lens else "[ ] ") + "Get Brass Spyglass Lens from Old Harl")
-				sq_lines.append(("[✓] " if _has_spiced_cider else "[ ] ") + "Grab Warm Spiced Cider from Maren's Stall")
-				hud.set_trial_status("SIDE QUEST — SERA'S SUNSET", "\n".join(sq_lines), "Bring both to Sera on the Overlook Steps at Dusk", true)
-			else:
-				hud.set_trial_status("", "", "", false)
-		ProloguePhase.READY_FOR_TRIALS:
-			if _sera_sidequest_active and (not _has_spyglass_lens or not _has_spiced_cider):
-				hud.set_trial_status("SIDE QUEST — SERA'S SUNSET", "Optional: Pick up Harl's lens & Maren's cider before dusk.", "Or return up the West stairs to Mentor Orrik", true)
-			else:
-				hud.set_trial_status("", "", "", false)
-		ProloguePhase.GOLDEN_DUSK:
-			if not _done_sera_sunset_steps:
-				hud.set_trial_status("GOLDEN DUSK — SERA", "[★] Meet Sera on the West Overlook Stone Steps\n[ ] Light the Parapet Watch-Beacon at the East Sky-Dock", "Press [E] on the West Overlook Steps to sit with Sera", true)
-			else:
-				hud.set_trial_status("", "", "", false)
-		ProloguePhase.ECLIPSE_CINEMATIC:
-			hud.set_trial_status("", "", "", false)
+	Act0Shared.refresh_sidequest_tracker(hud, nm)
 
 
 func _update_hud_waypoints() -> void:
@@ -1646,29 +1779,18 @@ func _update_hud_waypoints() -> void:
 		return
 	var wps: Array = []
 	var gold := Color(0.96, 0.84, 0.48)
-	var teal := Color(0.72, 0.88, 0.94)
-	var harl: ValenTownNPC = _world_refs.get("harl_npc")
-	var sera: ValenTownNPC = _world_refs.get("sera_npc")
-	var chime_p: Vector3 = _world_refs.get("chime_pos", Vector3(-37.5, -4.2, -12.8))
+	var gate_pos: Vector3 = _world_refs.get("west_gate_pos", Vector3(-15.8, 0.0, 3.5))
 
 	match _phase:
 		ProloguePhase.MORNING_DUTIES:
-			if not _done_harl_oil and harl:
-				wps.append({"label": "OLD HARL (OIL)", "pos": harl.global_position + Vector3(0, 2.3, 0), "color": gold})
-			if not _done_chime:
-				wps.append({"label": "MEMORIAL CHIME", "pos": chime_p + Vector3(0, 2.8, 0), "color": gold})
-			if not _done_sera_morning and sera:
-				wps.append({"label": "SERA (OVERLOOK)", "pos": sera.global_position + Vector3(0, 2.3, 0), "color": gold})
-			if _sera_sidequest_active and not _has_spyglass_lens and harl:
-				wps.append({"label": "HARL (SPYGLASS LENS)", "pos": harl.global_position + Vector3(0, 2.3, 0), "color": teal})
-			if _sera_sidequest_active and not _has_spiced_cider:
-				wps.append({"label": "MAREN (SPICED CIDER)", "pos": Vector3(-31.2, -2.0, -5.5), "color": teal})
+			if not _done_harl_oil or not _done_chime or not _done_sera_morning:
+				wps.append({"label": "WEST GATE -> DISTRICT 1 MARKET", "pos": gate_pos + Vector3(0.0, 2.8, 0.0), "color": gold})
 		ProloguePhase.READY_FOR_TRIALS:
 			if orrik:
 				wps.append({"label": "ORRIK (TRIALS)", "pos": orrik.global_position + Vector3(0, 2.3, 0), "color": gold})
 		ProloguePhase.GOLDEN_DUSK:
-			if not _done_sera_sunset_steps and sera:
-				wps.append({"label": "SERA (SUNSET STEPS)", "pos": sera.global_position + Vector3(0, 2.1, 0), "color": gold})
+			if not _done_sera_sunset_steps:
+				wps.append({"label": "WEST GATE -> SERA (D2 OVERLOOK)", "pos": gate_pos + Vector3(0.0, 2.8, 0.0), "color": gold})
 			wps.append({"label": "WATCH-BEACON", "pos": Vector3(22.2, 2.5, -1.2), "color": Color(1.0, 0.65, 0.30)})
 		ProloguePhase.ECLIPSE_CINEMATIC:
 			pass
@@ -1822,20 +1944,7 @@ func _set_ring_barrier_enabled(enabled: bool) -> void:
 
 
 func _start_og_sunlit_ambient() -> void:
-	if not ResourceLoader.exists(AUDIO_ACT0_AMBIENT):
-		return
-	var stream := load(AUDIO_ACT0_AMBIENT) as AudioStream
-	if stream == null:
-		return
-	if stream is AudioStreamWAV:
-		var wav := stream as AudioStreamWAV
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin = 0
-		wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
-	var ap := AudioStreamPlayer.new()
-	ap.name = "ValenSunlitAmbient"
-	ap.stream = stream
-	ap.volume_db = -17.5
-	add_child(ap)
-	ap.play()
-	_ambient_player = ap
+	# Ambient Valen music is owned persistently by NarrativeManager so it flows seamlessly across all 3 scenes!
+	var nm := get_node_or_null("/root/NarrativeManager")
+	if nm != null:
+		nm.ensure_act0_ambient_music()

@@ -13,10 +13,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import imageio_ffmpeg
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-AUDIO_ROOT = Path("/Users/SMILE/cosmic-hybrid-rpg/assets/audio")
-RAW_DIR = Path("/Users/SMILE/.gemini/antigravity/brain/e589124a-8c81-4d1a-b6c3-72aa08b92990/scratch/trailer_raw")
-WORK_DIR = Path("/Users/SMILE/.gemini/antigravity/brain/e589124a-8c81-4d1a-b6c3-72aa08b92990/scratch/trailer_work")
-OUT_MP4 = Path("/Users/SMILE/cosmic-hybrid-rpg/Iron_Ward_Teaser_Trailer_1080p.mp4")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+AUDIO_ROOT = REPO_ROOT / "assets/audio"
+RAW_DIR = Path(os.environ.get("TRAILER_RAW_DIR", str(REPO_ROOT / ".tmp/trailer_raw")))
+WORK_DIR = Path(os.environ.get("TRAILER_WORK_DIR", str(REPO_ROOT / ".tmp/trailer_work")))
+OUT_MP4 = REPO_ROOT / "Iron_Ward_Teaser_Trailer_1080p.mp4"
 
 SR = 48000
 
